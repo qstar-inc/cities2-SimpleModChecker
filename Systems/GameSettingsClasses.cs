@@ -48,6 +48,7 @@ namespace SimpleModCheckerPlus.Systems
         public bool EdgeScrolling { get; set; }
         public float EdgeScrollSensivity { get; set; }
         public bool DayNightVisual { get; set; }
+        public bool SnowVisual { get; set; }
         public bool PausedAfterLoading { get; set; }
         public bool ShowTutorials { get; set; }
         public bool ShowEditorTutorials { get; set; }
@@ -220,7 +221,7 @@ namespace SimpleModCheckerPlus.Systems
     public class GameTextureQualitySettings
     {
         public int Mipbias { get; set; }
-        public UnityEngine.Rendering.VirtualTexturing.FilterMode FilterMode { get; set; }
+        //public UnityEngine.Rendering.VirtualTexturing.FilterMode FilterMode { get; set; }
     }
 
     public class GameInputSettings
@@ -264,6 +265,7 @@ namespace SimpleModCheckerPlus.Systems
         public TimeFormat TimeFormat { get; set; }
         public TemperatureUnit TemperatureUnit { get; set; }
         public UnitSystem UnitSystem { get; set; }
+        public bool AssetEditorInspectorsCollapsed { get; set; }
     }
 
     public class GameUserState

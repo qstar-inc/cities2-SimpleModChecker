@@ -1845,7 +1845,7 @@ LuminaSettings	bool	IsContactShadows
 LuminaSettings	bool	ScreenSpaceAmbientOcclusion	
 LuminaSettings	bool	UseTimeOfDaySlider	
 LuminaSettings	bool	MetroFrameworkEnabled	TRUE
-LuminaSettings	ReplaceRoadWearSystem	m_ReplaceRoadWearSystem	
+LuminaSettings	ReplaceRoadWearSystem	m_ReplaceRoadWearSystem	TRUE
 MagicGarbageSettings	bool	TotalMagic	
 MagicGarbageSettings	bool	TrashBossEnabled	
 MagicGarbageSettings	int	GarbageTruckCapacityMultiplier	

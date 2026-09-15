@@ -1,1 +1,2 @@
-- Added/removed/updated mod settings backup (last mod ID checked 158284). Find the full list in-game or on the attached ModDatabase JSON.
+- Added new game settings backup for 1.6.2f1.
+- Remove legacy settings being restored.

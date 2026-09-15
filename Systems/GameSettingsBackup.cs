@@ -20,6 +20,7 @@ namespace SimpleModCheckerPlus.Systems
     public partial class GameSettingsBackup : GameSystemBase
     {
         public Mod _mod;
+        public static bool logging;
         public static ModCheckup SMC = new();
         private readonly List<string> loadedMods = SMC.GetLoadedMods();
         private static readonly string backupFile0 =
@@ -128,6 +129,7 @@ namespace SimpleModCheckerPlus.Systems
 
         public static void CreateBackup(int profile, bool log = true)
         {
+            logging = log;
             if (profile == 1)
             {
                 NotificationSystem.Pop(
@@ -202,6 +204,7 @@ namespace SimpleModCheckerPlus.Systems
                 EdgeScrolling = GameplaySettings.edgeScrolling,
                 EdgeScrollSensivity = GameplaySettings.edgeScrollingSensitivity,
                 DayNightVisual = GameplaySettings.dayNightVisual,
+                SnowVisual = GameplaySettings.snowVisual,
                 PausedAfterLoading = GameplaySettings.pausedAfterLoading,
                 ShowTutorials = GameplaySettings.showTutorials,
                 ShowEditorTutorials = GameplaySettings.showEditorTutorials,
@@ -386,7 +389,7 @@ namespace SimpleModCheckerPlus.Systems
             var GameTextureQualitySettings = new GameTextureQualitySettings
             {
                 Mipbias = TextureQualitySettings.mipbias,
-                FilterMode = TextureQualitySettings.filterMode,
+                //FilterMode = TextureQualitySettings.filterMode,
             };
             if (log)
                 LogHelper.SendLog("Collecting GameTextureQualitySettings");
@@ -471,6 +474,7 @@ namespace SimpleModCheckerPlus.Systems
                 TemperatureUnit = InterfaceSettings.temperatureUnit,
                 UnitSystem = InterfaceSettings.unitSystem,
                 BlockingPopupsEnabled = InterfaceSettings.blockingPopupsEnabled,
+                AssetEditorInspectorsCollapsed = InterfaceSettings.assetEditorInspectorsCollapsed,
             };
             if (log)
                 LogHelper.SendLog("Collecting GameInterfaceSettings");
@@ -521,6 +525,7 @@ namespace SimpleModCheckerPlus.Systems
 
         public void RestoreBackup(int profile, bool log = true)
         {
+            logging = log;
             i = 0;
             string backupFile = profile switch
             {
@@ -908,6 +913,20 @@ namespace SimpleModCheckerPlus.Systems
                             );
                         SharedSettings.instance.gameplay.dayNightVisual =
                             GameGameplaySettings.DayNightVisual;
+                    }
+                    if (
+                        jsonObject["GameGameplaySettings"]["SnowVisual"] != null
+                        && SharedSettings.instance.gameplay.snowVisual
+                            != GameGameplaySettings.SnowVisual
+                    )
+                    {
+                        i++;
+                        if (log)
+                            LogHelper.SendLog(
+                                $"Restoring 'gameplay.snowVisual'=> '{GameGameplaySettings.SnowVisual}'"
+                            );
+                        SharedSettings.instance.gameplay.snowVisual =
+                            GameGameplaySettings.SnowVisual;
                     }
                     if (
                         jsonObject["GameGameplaySettings"]["PausedAfterLoading"] != null
@@ -2325,23 +2344,24 @@ namespace SimpleModCheckerPlus.Systems
                                 .instance.graphics.GetQualitySetting<TextureQualitySettings>()
                                 .mipbias = GameTextureQualitySettings.Mipbias;
                         }
-                        if (
-                            jsonObject["GameGraphicsSettings"]["GameQualitySettings"][
-                                "GameTextureQualitySettings"
-                            ]["FilterMode"] != null
-                            && SharedSettings
-                                .instance.graphics.GetQualitySetting<TextureQualitySettings>()
-                                .filterMode != GameTextureQualitySettings.FilterMode
-                        )
-                        {
-                            i++;
-                            if (log)
-                                LogHelper.SendLog(
-                                    $"Restoring 'graphics.GetQualitySetting<TextureQualitySettings>().filterMode'=> '{GameTextureQualitySettings.FilterMode}'"
-                                );
-                            SharedSettings
-                                .instance.graphics.GetQualitySetting<TextureQualitySettings>()
-                                .filterMode = GameTextureQualitySettings.FilterMode;
+                        //if (
+                        //    jsonObject["GameGraphicsSettings"]["GameQualitySettings"][
+                        //        "GameTextureQualitySettings"
+                        //    ]["FilterMode"] != null
+                        //    && SharedSettings
+                        //        .instance.graphics.GetQualitySetting<TextureQualitySettings>()
+                        //        .filterMode != GameTextureQualitySettings.FilterMode
+                        //)
+                        //{
+                        //    i++;
+                        //    if (log)
+                        //        LogHelper.SendLog(
+                        //            $"Restoring 'graphics.GetQualitySetting<TextureQualitySettings>().filterMode'=> '{GameTextureQualitySettings.FilterMode}'"
+                        //        );
+                        //    SharedSettings
+                        //        .instance.graphics.GetQualitySetting<TextureQualitySettings>()
+                        //        .filterMode = GameTextureQualitySettings.FilterMode;
+                        //}
                         }
                     }
                 }
@@ -2828,6 +2848,21 @@ namespace SimpleModCheckerPlus.Systems
                             );
                         SharedSettings.instance.userInterface.blockingPopupsEnabled =
                             GameInterfaceSettings.BlockingPopupsEnabled;
+                    }
+                    if (
+                        jsonObject["GameInterfaceSettings"]["AssetEditorInspectorsCollapsed"]
+                            != null
+                        && SharedSettings.instance.userInterface.assetEditorInspectorsCollapsed
+                            != GameInterfaceSettings.AssetEditorInspectorsCollapsed
+                    )
+                    {
+                        i++;
+                        if (log)
+                            LogHelper.SendLog(
+                                $"Restoring 'userInterface.assetEditorInspectorsCollapsed'=> '{GameInterfaceSettings.AssetEditorInspectorsCollapsed}'"
+                            );
+                        SharedSettings.instance.userInterface.assetEditorInspectorsCollapsed =
+                            GameInterfaceSettings.AssetEditorInspectorsCollapsed;
                     }
                 }
 
