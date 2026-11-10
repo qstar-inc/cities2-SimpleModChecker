@@ -76,9 +76,8 @@ namespace SimpleModCheckerPlus.Systems
         public float TiltShiftNearEnd { get; set; }
         public float TiltShiftFarStart { get; set; }
         public float TiltShiftFarEnd { get; set; }
-        public DlssQuality DlssQuality { get; set; }
-
-        //public Fsr2Quality Fsr2Quality { get; set; }
+        public Upscaler Upscaler { get; set; }
+        public UpscalerQuality UpscalerQuality { get; set; }
         public GameQualitySettings GameQualitySettings { get; set; }
     }
 

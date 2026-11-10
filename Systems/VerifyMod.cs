@@ -86,9 +86,9 @@ namespace SimpleModCheckerPlus.Systems
                 ModData modData = x.Key;
                 List<ModIssues> issues = x.Value;
                 string currentHeader =
-                    modData.modId.ToString() == modData.modName
-                        ? $"<{modData.modId}>"
-                        : $"<{modData.modId}> {modData.modName}";
+                    modData.ModId.ToString() == modData.ModName
+                        ? $"<{modData.ModId}>"
+                        : $"<{modData.ModId}> {modData.ModName}";
 
                 string issueText = string.Empty;
                 foreach (var item in issues)
@@ -247,17 +247,17 @@ namespace SimpleModCheckerPlus.Systems
 
                 ModData modData = new()
                 {
-                    modId = modFolderParts[0],
-                    modName = modFolderParts[0],
-                    modVersion = modFolderParts[1],
+                    ModId = modFolderParts[0],
+                    ModName = modFolderParts[0],
+                    ModVersion = modFolderParts[1],
                 };
 
                 List<ModIssues> issues = new();
 
-                if (pt == ProcessType.NoRP && RegionPackIds.Contains(modData.modId))
+                if (pt == ProcessType.NoRP && RegionPackIds.Contains(modData.ModId))
                     continue;
 
-                if (pt == ProcessType.ActivePlayset && !ModsById.Contains(modData.modId))
+                if (pt == ProcessType.ActivePlayset && !ModsById.Contains(modData.ModId))
                     continue;
 
                 i++;
@@ -281,10 +281,10 @@ namespace SimpleModCheckerPlus.Systems
 
                         //    continue;
                         //}
-                        modData.modName =
+                        modData.ModName =
                             jsonObject["DisplayName"]?.ToString()
                             ?? jsonObject["displayName"]?.ToString()
-                            ?? modData.modId.ToString();
+                            ?? modData.ModId.ToString();
                     }
                 }
                 catch (Exception ex)
@@ -302,7 +302,7 @@ namespace SimpleModCheckerPlus.Systems
                         {
                             { "I", new LocalizedNumber<int>(i) },
                             { "ModCount", new LocalizedNumber<int>(ModCount) },
-                            { "ModName", LocalizedString.Value(modData.modName) },
+                            { "ModName", LocalizedString.Value(modData.ModName) },
                         }
                     ),
                     progressState: ProgressState.Progressing,
@@ -316,17 +316,17 @@ namespace SimpleModCheckerPlus.Systems
                 );
 
                 if (
-                    DownloadedModList.Contains(modData.modId)
-                    && DupedModList.All(d => d != modData.modId)
+                    DownloadedModList.Contains(modData.ModId)
+                    && DupedModList.All(d => d != modData.ModId)
                 )
                     issues.Add(new() { issueType = IssueType.MultipleVersion });
                 else
-                    DownloadedModList.Add(modData.modId);
+                    DownloadedModList.Add(modData.ModId);
 
                 Progress = LocaleHelper
                     .Translate($"{translateKey}.Progress.Processing")
                     .Replace("{I}", $"{new LocalizedNumber<int>(i).value}")
-                    .Replace("{ModName}", modData.modName)
+                    .Replace("{ModName}", modData.ModName)
                     .Replace("{ModCount}", $"{new LocalizedNumber<int>(ModCount).value}");
 
                 string manifestPath = ManifestHelper.FindManifestFile(subfolder);

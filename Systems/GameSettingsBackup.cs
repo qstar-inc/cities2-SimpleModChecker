@@ -426,8 +426,8 @@ namespace SimpleModCheckerPlus.Systems
                 TiltShiftNearEnd = GraphicsSettings.tiltShiftNearEnd,
                 TiltShiftFarStart = GraphicsSettings.tiltShiftFarStart,
                 TiltShiftFarEnd = GraphicsSettings.tiltShiftFarEnd,
-                DlssQuality = GraphicsSettings.dlssQuality,
-                //Fsr2Quality = GraphicsSettings.fsr2Quality,
+                Upscaler = GraphicsSettings.upscaler,
+                UpscalerQuality = GraphicsSettings.upscalerQuality,
                 GameQualitySettings = GameQualitySettings,
             };
             if (log)
@@ -1201,24 +1201,32 @@ namespace SimpleModCheckerPlus.Systems
                             GameGraphicsSettings.TiltShiftFarEnd;
                     }
                     if (
-                        jsonObject["GameGraphicsSettings"]["DlssQuality"] != null
-                        && SharedSettings.instance.graphics.dlssQuality
-                            != GameGraphicsSettings.DlssQuality
+                        jsonObject["GameGraphicsSettings"]["Upscaler"] != null
+                        && SharedSettings.instance.graphics.upscaler
+                            != GameGraphicsSettings.Upscaler
                     )
                     {
                         i++;
                         if (log)
                             LogHelper.SendLog(
-                                $"Restoring 'graphics.dlssQuality'=> '{GameGraphicsSettings.DlssQuality}'"
+                                $"Restoring 'graphics.upscaler'=> '{GameGraphicsSettings.Upscaler}'"
                             );
-                        SharedSettings.instance.graphics.dlssQuality =
-                            GameGraphicsSettings.DlssQuality;
+                        SharedSettings.instance.graphics.upscaler = GameGraphicsSettings.Upscaler;
                     }
-                    //if (jsonObject["GameGraphicsSettings"]["Fsr2Quality"] != null)
-                    //{
-                    //    if (log) LogHelper.SendLog($"Restoring 'graphics.fsr2Quality'=> '{GameGraphicsSettings.Fsr2Quality}'");
-                    //    SharedSettings.instance.graphics.fsr2Quality = GameGraphicsSettings.Fsr2Quality;
-                    //}
+                    if (
+                        jsonObject["GameGraphicsSettings"]["UpscalerQuality"] != null
+                        && SharedSettings.instance.graphics.upscalerQuality
+                            != GameGraphicsSettings.UpscalerQuality
+                    )
+                    {
+                        i++;
+                        if (log)
+                            LogHelper.SendLog(
+                                $"Restoring 'graphics.upscalerQuality'=> '{GameGraphicsSettings.UpscalerQuality}'"
+                            );
+                        SharedSettings.instance.graphics.upscalerQuality =
+                            GameGraphicsSettings.UpscalerQuality;
+                    }
                     if (jsonObject["GameGraphicsSettings"]["GameQualitySettings"] != null)
                     {
                         GameDynamicResolutionQualitySettings GameDynamicResolutionQualitySettings =

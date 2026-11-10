@@ -1,2 +1,1 @@
-- Added new game settings backup for 1.6.2f1.
-- Remove legacy settings being restored.
+- Added new game settings backup for 1.6.4f1.
