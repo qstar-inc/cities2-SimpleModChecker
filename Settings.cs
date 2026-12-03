@@ -80,9 +80,6 @@ namespace SimpleModCheckerPlus
         [SettingsUIDisableByCondition(typeof(Setting), nameof(IsCustomChirpsOn), true)]
         public bool AutoSaveOffChirp { get; set; } = true;
 
-        //[SettingsUISection(MainTab, OptionsGroup)]
-        //public bool DeleteMissingCIDs { get; set; } = true;
-
         [SettingsUISection(GeneralTab, GeneralGroup)]
         public bool DisableContinueOnLauncher { get; set; } = true;
 
@@ -91,9 +88,6 @@ namespace SimpleModCheckerPlus
 
         [SettingsUISection(GeneralTab, GeneralGroup)]
         public bool DeleteCorrupted { get; set; } = true;
-
-        [SettingsUISection(GeneralTab, GeneralGroup)]
-        public bool EnableVerboseLogging { get; set; } = false;
 
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool AutoRestoreSettingBackupOnStartup { get; set; } = true;
@@ -113,9 +107,9 @@ namespace SimpleModCheckerPlus
         {
             set
             {
-                GameSettingsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
-                ModSettingsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
-                KeybindsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
+                GameSettingsBackup.CreateBackup(ProfileDropdown);
+                ModSettingsBackup.CreateBackup(ProfileDropdown);
+                KeybindsBackup.CreateBackup(ProfileDropdown);
             }
         }
 
@@ -126,9 +120,9 @@ namespace SimpleModCheckerPlus
         {
             set
             {
-                GameSettingsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
-                ModSettingsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
-                KeybindsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
+                GameSettingsBackup.RestoreBackup(ProfileDropdown);
+                ModSettingsBackup.RestoreBackup(ProfileDropdown);
+                KeybindsBackup.RestoreBackup(ProfileDropdown);
             }
         }
 
@@ -137,7 +131,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool CreateGameBackup
         {
-            set => GameSettingsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
+            set => GameSettingsBackup.CreateBackup(ProfileDropdown);
         }
 
         [SettingsUIButtonGroup("GameBackup")]
@@ -145,7 +139,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool RestoreGameBackup
         {
-            set => GameSettingsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
+            set => GameSettingsBackup.RestoreBackup(ProfileDropdown);
         }
 
         [SettingsUIButtonGroup("ModBackup")]
@@ -153,7 +147,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool CreateModBackup
         {
-            set => ModSettingsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
+            set => ModSettingsBackup.CreateBackup(ProfileDropdown);
         }
 
         [SettingsUIButtonGroup("ModBackup")]
@@ -161,7 +155,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool RestoreModBackup
         {
-            set => ModSettingsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
+            set => ModSettingsBackup.RestoreBackup(ProfileDropdown);
         }
 
         [SettingsUIButtonGroup("KeybindsBackup")]
@@ -169,7 +163,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool CreateKeybindsBackup
         {
-            set => KeybindsBackup.CreateBackup(ProfileDropdown, EnableVerboseLogging);
+            set => KeybindsBackup.CreateBackup(ProfileDropdown);
         }
 
         [SettingsUIButtonGroup("KeybindsBackup")]
@@ -177,7 +171,7 @@ namespace SimpleModCheckerPlus
         [SettingsUISection(BackupTab, BackupGroup)]
         public bool RestoreKeybindsBackup
         {
-            set => KeybindsBackup.RestoreBackup(ProfileDropdown, EnableVerboseLogging);
+            set => KeybindsBackup.RestoreBackup(ProfileDropdown);
         }
 
 #if DEBUG
@@ -550,7 +544,6 @@ namespace SimpleModCheckerPlus
             DisableContinueInGame = true;
             DeleteCorrupted = true;
             AutoRestoreSettingBackupOnStartup = true;
-            EnableVerboseLogging = false;
             ProfileName1 = "Profile 1";
             ProfileName2 = "Profile 2";
             ProfileName3 = "Profile 3";

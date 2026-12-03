@@ -30,29 +30,16 @@ namespace SimpleModCheckerPlus.Systems
 
     public partial class KeybindsBackup : GameSystemBase
     {
-        public Mod _mod;
-        public static ModCheckup SMC = new();
         private readonly InputManager inputManager = InputManager.instance;
-        private readonly string backupFile0 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_prev.json";
-        private readonly string backupFile1 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_1.json";
-        private readonly string backupFile2 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_2.json";
-        private readonly string backupFile3 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_3.json";
-        private readonly string backupFile4 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_4.json";
-        private readonly string backupFile5 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_5.json";
-        private readonly string backupFile6 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_6.json";
-        private readonly string backupFile7 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_7.json";
-        private readonly string backupFile8 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_8.json";
-        private readonly string backupFile9 =
-            $"{Mod.DataDir}\\SettingsBackup\\KeybindsBackup_9.json";
+
+        private static readonly string b_prev = SettingsBackupCommon.GetBackupFile(
+            0,
+            SettingsBackupCommon.RestoreTypes.Keybinds
+        );
+        private static readonly string b_auto = SettingsBackupCommon.GetBackupFile(
+            1,
+            SettingsBackupCommon.RestoreTypes.Keybinds
+        );
         private static int i = 0;
 
         protected override void OnCreate()
@@ -60,13 +47,11 @@ namespace SimpleModCheckerPlus.Systems
             base.OnCreate();
             if (Mod.m_Setting.AutoRestoreSettingBackupOnStartup)
             {
-                if (File.Exists(backupFile1))
+                if (File.Exists(b_auto))
                 {
-                    CreateBackup(0, false);
-                    if (!File.ReadAllText(backupFile0).Equals(File.ReadAllText(backupFile1)))
-                    {
-                        RestoreBackup(1, false);
-                    }
+                    CreateBackup(0);
+                    if (!FileHelper.FilesAreEqual(b_prev, b_auto))
+                        RestoreBackup(1);
                 }
                 else
                 {
@@ -81,30 +66,15 @@ namespace SimpleModCheckerPlus.Systems
 
         protected override void OnUpdate() { }
 
-        public void CreateBackup(int profile, bool log = true)
+        public void CreateBackup(int profile)
         {
-            string backupFile = profile switch
-            {
-                0 => backupFile0,
-                1 => backupFile1,
-                2 => backupFile2,
-                3 => backupFile3,
-                4 => backupFile4,
-                5 => backupFile5,
-                6 => backupFile6,
-                7 => backupFile7,
-                8 => backupFile8,
-                9 => backupFile9,
-                _ => backupFile1,
-            };
+            string backupFile = SettingsBackupCommon.GetBackupFile(
+                profile,
+                SettingsBackupCommon.RestoreTypes.Keybinds
+            );
+
             LogHelper.SendLog($"Creating Keybinds Backup: {Path.GetFileName(backupFile)}");
-            string directoryPath = Path.GetDirectoryName(backupFile);
-            if (!Directory.Exists(directoryPath))
-            {
-                if (log)
-                    LogHelper.SendLog("ModsData folder not found, creating...");
-                Directory.CreateDirectory(directoryPath);
-            }
+            Directory.CreateDirectory(Path.GetDirectoryName(backupFile));
 
             Dictionary<string, List<GameKeybind>> existingKeybinds = new();
             try
@@ -112,7 +82,9 @@ namespace SimpleModCheckerPlus.Systems
                 if (File.Exists(backupFile))
                 {
                     string existingJson = File.ReadAllText(backupFile);
-                    var keybindsGrouped = JsonConvert.DeserializeObject<Keybinds>(existingJson);
+                    Keybinds keybindsGrouped = JsonConvert.DeserializeObject<Keybinds>(
+                        existingJson
+                    );
                     existingKeybinds = keybindsGrouped?.GameKeybind ?? new();
                 }
 
@@ -140,9 +112,7 @@ namespace SimpleModCheckerPlus.Systems
                             );
 
                             if (existing != null)
-                            {
                                 GameKeybindsTemp.Remove(existing);
-                            }
 
                             GameKeybindsTemp.Add(
                                 new
@@ -164,7 +134,7 @@ namespace SimpleModCheckerPlus.Systems
                             LogHelper.SendLog(ex);
                         }
                 }
-                var GameKeybinds = GameKeybindsTemp
+                Dictionary<string, List<GameKeybind>> GameKeybinds = GameKeybindsTemp
                     .GroupBy(k => k.MapName)
                     .ToDictionary(g => g.Key, g => g.Select(k => k.Keybind).ToList());
 
@@ -175,8 +145,7 @@ namespace SimpleModCheckerPlus.Systems
                     GameKeybind = GameKeybinds,
                 };
 
-                if (log)
-                    LogHelper.SendLog("Collecting Keybinds");
+                LogHelper.SendLog("Collecting Keybinds", LogLevel.DEVD);
                 try
                 {
                     string jsonString = JsonConvert.SerializeObject(Keybinds, Formatting.Indented);
@@ -196,23 +165,14 @@ namespace SimpleModCheckerPlus.Systems
             }
         }
 
-        public void RestoreBackup(int profile, bool log = true)
+        public void RestoreBackup(int profile)
         {
             i = 0;
-            string backupFile = profile switch
-            {
-                0 => backupFile0,
-                1 => backupFile1,
-                2 => backupFile2,
-                3 => backupFile3,
-                4 => backupFile4,
-                5 => backupFile5,
-                6 => backupFile6,
-                7 => backupFile7,
-                8 => backupFile8,
-                9 => backupFile9,
-                _ => backupFile1,
-            };
+            string backupFile = SettingsBackupCommon.GetBackupFile(
+                profile,
+                SettingsBackupCommon.RestoreTypes.Keybinds
+            );
+
             if (!File.Exists(backupFile))
             {
                 LogHelper.SendLog(
@@ -245,8 +205,7 @@ namespace SimpleModCheckerPlus.Systems
                         {
                             JArray keybindsArray = (JArray)mapEntry.Value;
 
-                            if (log)
-                                LogHelper.SendLog($"Checking {mapName}");
+                            LogHelper.SendLog($"Checking {mapName}", LogLevel.DEVD);
 
                             foreach (var keybind in keybindsArray)
                             {
@@ -306,22 +265,22 @@ namespace SimpleModCheckerPlus.Systems
                                                     out ProxyBinding _
                                                 );
 
-                                                if (log)
-                                                {
-                                                    string newBindingText = string.IsNullOrEmpty(
-                                                        newBinding.path
-                                                    )
-                                                        ? "Not set"
-                                                        : string.Join(
-                                                            " + ",
-                                                            newBinding
-                                                                .modifiers.Select(m => m.m_Path)
-                                                                .Append(newBinding.path)
-                                                        );
-                                                    LogHelper.SendLog(
-                                                        $"Setting {newBinding.title} to {newBindingText}"
-                                                    );
-                                                }
+                                                LogHelper.SendLog(
+                                                    $"Setting {newBinding.title} to "
+                                                        + (
+                                                            string.IsNullOrEmpty(newBinding.path)
+                                                                ? "Not set"
+                                                                : string.Join(
+                                                                    " + ",
+                                                                    newBinding
+                                                                        .modifiers.Select(m =>
+                                                                            m.m_Path
+                                                                        )
+                                                                        .Append(newBinding.path)
+                                                                )
+                                                        ),
+                                                    LogLevel.DEVD
+                                                );
                                             }
                                         }
                                     }

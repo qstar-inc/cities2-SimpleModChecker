@@ -25,8 +25,6 @@
   "Option.AutoRestoreSettingBackupOnStartup.Desc": "Enable the automatic restoring of all game settings, supported mods settings and all keybinds from Profile 1 when the game starts.",
   "Option.AutoCleanUpOldVersions.Label": "Auto Cleanup playsets on startup?",
   "Option.AutoCleanUpOldVersions.Desc": "Enable the automatic cleanup of all game playsets when the game starts.",
-  "Option.EnableVerboseLogging.Label": "Verbose Logging",
-  "Option.EnableVerboseLogging.Desc": "Enable detailed logging to catch issues (only to be used for debugging purpose).",
   "Option.ProfileNameX.Label": "Profile {X}",
   "Option.ProfileNameX.Desc": "Rename Profile {X}.",
   "Option.SaveProfileName.Label": "Save Profile Names",

@@ -12,6 +12,20 @@ using static Game.Simulation.SimulationSystem;
 
 namespace SimpleModCheckerPlus.Systems
 {
+    public class GameSettings
+    {
+        public string GameVersion { get; set; }
+        public string LastUpdated { get; set; }
+        public GameAudioSettings GameAudioSettings { get; set; }
+        public GameEditorSettings GameEditorSettings { get; set; }
+        public GameGameplaySettings GameGameplaySettings { get; set; }
+        public GameGeneralSettings GameGeneralSettings { get; set; }
+        public GameGraphicsSettings GameGraphicsSettings { get; set; }
+        public GameInputSettings GameInputSettings { get; set; }
+        public GameInterfaceSettings GameInterfaceSettings { get; set; }
+        public GameUserState GameUserState { get; set; }
+    }
+
     public class GameAudioSettings
     {
         public float MasterVolume { get; set; }
@@ -49,6 +63,7 @@ namespace SimpleModCheckerPlus.Systems
         public float EdgeScrollSensivity { get; set; }
         public bool DayNightVisual { get; set; }
         public bool SnowVisual { get; set; }
+        public bool RoadsideVisual { get; set; }
         public bool PausedAfterLoading { get; set; }
         public bool ShowTutorials { get; set; }
         public bool ShowEditorTutorials { get; set; }
@@ -97,8 +112,6 @@ namespace SimpleModCheckerPlus.Systems
         public GameTerrainQualitySettings GameTerrainQualitySettings { get; set; }
         public GameWaterQualitySettings GameWaterQualitySettings { get; set; }
         public GameLevelOfDetailQualitySettings GameLevelOfDetailQualitySettings { get; set; }
-
-        //public GameAnimationQualitySetting GameAnimationQualitySetting { get; set; }
         public GameTextureQualitySettings GameTextureQualitySettings { get; set; }
     }
 
@@ -212,23 +225,15 @@ namespace SimpleModCheckerPlus.Systems
         public bool StrictMeshMemory { get; set; }
     }
 
-    //public class GameAnimationQualitySetting
-    //{
-    //    public Skinning MaxBoneInfuence { get; set; }
-    //}
-
     public class GameTextureQualitySettings
     {
         public int Mipbias { get; set; }
-        //public UnityEngine.Rendering.VirtualTexturing.FilterMode FilterMode { get; set; }
     }
 
     public class GameInputSettings
     {
         public bool ElevationDraggingEnabled { get; set; }
         public bool UseLegacyCamera { get; set; }
-
-        //public string Keybinds { get; set; }
         public float MouseScrollSensitivity { get; set; }
         public float KeyboardMoveSensitivity { get; set; }
         public float KeyboardRotateSensitivity { get; set; }

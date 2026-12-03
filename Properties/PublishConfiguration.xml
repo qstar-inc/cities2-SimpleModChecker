@@ -1,3 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
 <Publish>
   <ModId Value="79186" />
   <DisplayName Value="Simple Mod Checker Plus" />
@@ -38,7 +39,15 @@ Safe to remove anytime.
 
 Find me on **Cities: Skylines** Official Discord or **Cities: Skylines Modding** Discord.
 
-Feedback / Bug Report: https://discord.com/channels/1024242828114673724/1287440491239047208</LongDescription>
+Feedback / Bug Report: https://discord.com/channels/1024242828114673724/1287440491239047208
+
+# Socials
+In addition to the links attached on the sidebar, I'm available to contact in all of the following platforms.
+- [Paradox Forum](https://forum.paradoxplaza.com/forum/threads/1930389/)
+- Cities: Skylines Official Discord: [Thread](https://discord.com/channels/263634513861541888/1572158236788924446) | [Invitation](https://discord.com/citiesskylines)
+- Cities: Skylines Modding Discord: [Thread](https://discord.com/channels/1024242828114673724/1518525133730353273) | [Invitation](https://discord.gg/q3dzd4p5Hx)
+
+Build 4.2.0 published on 2026-12-03 20:59 UTC.</LongDescription>
   <Thumbnail Value="Properties/Thumbnail.png" />
   <Screenshot Value="Properties/Screenshot01.png" />
   <Screenshot Value="Properties/Screenshot02.png" />
@@ -46,12 +55,14 @@ Feedback / Bug Report: https://discord.com/channels/1024242828114673724/12874404
   <Screenshot Value="Properties/Screenshot04.png" />
   <Screenshot Value="Properties/Screenshot05.png" />
   <Tag Value="Code Mod" />
-  <ForumLink Value="https://forum.paradoxplaza.com/forum/threads/starq-mods-assets-projects-megathread.1930389/" />
-  <ModVersion Value="4.1.9" />
-  <GameVersion Value="1.6.4*" />
+  <ForumLink Value="" />
+  <ModVersion Value="4.2.0" />
+  <GameVersion Value="1.7.0*" />
   <Dependency Id="" />
-  <ChangeLog>- Added new game settings backup for 1.6.4f1.</ChangeLog>
-  <ExternalLink Type="github" Url="https://github.com/qstar-inc/cities2-SimpleModChecker" />
+  <ChangeLog>- Added new game settings backup for 1.7.0f1.
+- Simplified backup systems.
+</ChangeLog>
+  <ExternalLink Type="github" Url="https://github.com/qstar-inc/cities2-SimpleModCheckerPlus" />
   <ExternalLink Type="discord" Url="https://discord.gg/U2PSjUzUuF" />
   <ExternalLink Type="buymeacoffee" Url="https://buymeacoffee.com/starq" />
   <ExternalLink Type="crowdin" Url="https://crowdin.com/project/starq-cities2" />

@@ -19,46 +19,49 @@ namespace SimpleModCheckerPlus.Systems
 {
     public partial class ModSettingsBackup : GameSystemBase
     {
-        public Mod _mod;
         public static ModCheckup SMC = new();
         public static readonly List<string> loadedMods = SMC.GetLoadedMods();
 
         public static ConcurrentDictionary<string, ModInfo> ModDatabaseInfo =
             ModDatabase.ModDatabaseInfo;
-        private static readonly string backupFile0 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_prev.json";
-        private static readonly string backupFile1 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_1.json";
-        private static readonly string backupFile2 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_2.json";
-        private static readonly string backupFile3 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_3.json";
-        private static readonly string backupFile4 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_4.json";
-        private static readonly string backupFile5 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_5.json";
-        private static readonly string backupFile6 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_6.json";
-        private static readonly string backupFile7 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_7.json";
-        private static readonly string backupFile8 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_8.json";
-        private static readonly string backupFile9 =
-            $"{Mod.DataDir}\\SettingsBackup\\ModSettingsBackup_9.json";
+        private static readonly string b_prev = SettingsBackupCommon.GetBackupFile(
+            0,
+            SettingsBackupCommon.RestoreTypes.Mod
+        );
+        private static readonly string b_auto = SettingsBackupCommon.GetBackupFile(
+            1,
+            SettingsBackupCommon.RestoreTypes.Mod
+        );
         private static int i = 0;
 
         private bool AutoRestoreDone = false;
+        private static readonly Dictionary<string, string> FragmentAliases = new()
+        {
+            { "FiveTwentyNineTiles.ModSettings", "529." },
+            { "AutoDistrictNameStations.ModOptions", "AutoDistrict." },
+        };
+        private static readonly Dictionary<string, string[]> AssetAliases = new()
+        {
+            { "80095", new[] { "Traffic General Settings" } },
+            { "74286", new[] { "FPSLimiter", "FPS_Limiter" } },
+            { "75613", new[] { "Mods_Yenyang_Water_Features", "WaterFeatures", "Water_Feature" } },
+            {
+                "75250",
+                new[] { "Mods_Yenyang_Better_Bulldozer", "BetterBulldozer", "Better_Bulldozer" }
+            },
+            {
+                "75993",
+                new[] { "Mods_Yenyang_Tree_Controller", "TreeController", "Tree_Controller" }
+            },
+        };
 
         protected override void OnCreate()
         {
             base.OnCreate();
-            //}
-
-            //protected override void OnGameLoadingComplete(Purpose purpose, GameMode mode)
-            //{
-            //base.OnGameLoadingComplete(purpose, mode);
             Colossal.Core.MainThreadDispatcher.RegisterUpdater(InitializeAutoRestore);
         }
+
+        protected override void OnUpdate() { }
 
         private static readonly JsonSerializerSettings JsonSettings = new()
         {
@@ -91,7 +94,7 @@ namespace SimpleModCheckerPlus.Systems
                 JsonProperty property = base.CreateProperty(member, memberSerialization);
 
                 property.ShouldSerialize = instance =>
-                    !(instance is ISettingsBackup settings) || settings.HasValue(member.Name);
+                    instance is not ISettingsBackup settings || settings.HasValue(member.Name);
 
                 return property;
             }
@@ -101,82 +104,74 @@ namespace SimpleModCheckerPlus.Systems
 
         private static JsonSerializer CreateSerializer()
         {
-            var serializer = JsonSerializer.Create(JsonSettings);
+            JsonSerializer serializer = JsonSerializer.Create(JsonSettings);
             serializer.Converters.Add(new Float2Converter());
             return serializer;
         }
 
-        public void InitializeAutoRestore()
+        private static string FixFragment(string source) =>
+            FragmentAliases.TryGetValue(source, out string alias) ? alias : source;
+
+        private static IEnumerable<SettingAsset> FindAssets(params string[] terms) =>
+            AssetDatabase.global.GetAssets(
+                SearchFilter<SettingAsset>.ByCondition(a => terms.Any(t => a.name.Contains(t)))
+            );
+
+        private void CheckBackupVersion()
         {
-            if (!AutoRestoreDone && Mod.m_Setting.AutoRestoreSettingBackupOnStartup)
+            try
             {
-                LogHelper.SendLog("Starting ModSettingsBackup process");
-                ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
-                if (!AutoRestoreDone) // && mode == GameMode.MainMenu)
-                {
-                    if (!Mod.m_Setting.AutoRestoreSettingBackupOnStartup)
-                    {
-                        LogHelper.SendLog("Auto Restore is disabled...");
-                        goto EndAutoRestore;
-                    }
+                string json = File.ReadAllText(b_auto);
+                if (json == "")
+                    return;
 
-                    if (!File.Exists(backupFile1))
-                    {
-                        LogHelper.SendLog("Auto Restore failed, no Mod Setting Backup was found.");
-                        goto EndAutoRestore;
-                    }
-
-                    string currentModVersion = Mod.Version;
-                    string jsonStringRead = File.ReadAllText(backupFile1);
-                    if (jsonStringRead != null && jsonStringRead != "")
-                    {
-                        try
-                        {
-                            JObject jsonObject = ParseBackup(jsonStringRead);
-                            if (jsonObject != null)
-                            {
-                                if (
-                                    !jsonObject.TryGetValue(
-                                        "ModVersion",
-                                        out JToken BackupModVersion
-                                    )
-                                    || BackupModVersion == null
-                                )
-                                    SendModUpdateNotification(currentModVersion, "null");
-                                else if (BackupModVersion.ToString() != currentModVersion)
-                                    SendModUpdateNotification(
-                                        currentModVersion,
-                                        BackupModVersion.ToString()
-                                    );
-                            }
-                        }
-                        catch (Exception ex)
-                        {
-                            LogHelper.SendLog(ex);
-                        }
-                    }
-
-                    CreateBackup(0, false);
-                    if (!FileHelper.FilesAreEqual(backupFile0, backupFile1))
-                        RestoreBackup(1, false);
-                    else
-                        LogHelper.SendLog("Nothing to restore");
-
-                    EndAutoRestore:
-                    AutoRestoreDone = true;
-                }
+                string previous =
+                    SettingsBackupCommon.ParseBackup(json)["ModVersion"]?.ToString() ?? "null";
+                if (previous != Mod.Version)
+                    SendModUpdateNotification(Mod.Version, previous);
+            }
+            catch (Exception ex)
+            {
+                LogHelper.SendLog(ex);
             }
         }
 
-        protected override void OnUpdate() { }
+        private static bool EnsureModDatabase()
+        {
+            if (!ModDatabase.isModDatabaseLoaded || ModDatabaseInfo?.Any() != true)
+            {
+                LogHelper.SendLog("Loading Mod Database...");
+                Task.Run(() => ModDatabase.LoadModDatabase()).Wait();
+                ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
+            }
+            return ModDatabaseInfo?.Any() == true;
+        }
+
+        public void InitializeAutoRestore()
+        {
+            if (AutoRestoreDone || !Mod.m_Setting.AutoRestoreSettingBackupOnStartup)
+                return;
+
+            LogHelper.SendLog("Starting ModSettingsBackup process");
+            ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
+
+            if (File.Exists(b_auto))
+            {
+                CheckBackupVersion();
+                CreateBackup(0);
+                if (!FileHelper.FilesAreEqual(b_prev, b_auto))
+                    RestoreBackup(1);
+                else
+                    LogHelper.SendLog("Nothing to restore");
+            }
+            else
+                LogHelper.SendLog("Auto Restore failed, no Mod Setting Backup was found.");
+
+            AutoRestoreDone = true;
+        }
 
         private void SendModUpdateNotification(string current, string prev)
         {
-            //var validVersions = new HashSet<string> { "2.2.4", "2.2.5", "2.2.6", "2.2.7" };
-            //if (validVersions.Contains(current) && (prev == "2.2.3" || validVersions.Contains(prev)))
-            //{
-            //    return;
-            //}
             LogHelper.SendLog($"Mod version mismatch. Current: {current}, Backup: {prev}");
             NotificationSystem.Push(
                 "starq-smc-mod-settings-update",
@@ -191,239 +186,175 @@ namespace SimpleModCheckerPlus.Systems
             );
         }
 
-        public static void CreateBackup(int profile, bool log = true)
+        private static object ReadModSection(
+            string sectionName,
+            string fragmentSource,
+            Type classType
+        )
         {
-#if DEBUG
-            log = true;
-#endif
+            string[] terms = AssetAliases.TryGetValue(sectionName, out string[] known)
+                ? known
+                : new[] { fragmentSource.Split('.')[0], sectionName };
 
+            object result = null;
+            foreach (SettingAsset asset in FindAssets(terms))
+            foreach (SettingAsset.Fragment fragment in asset)
+            {
+                if (
+                    fragment.source != null
+                    && fragment.source.GetType().Name != "UnityLogger"
+                    && ModSettingsMap.IsValid($"{sectionName}+{fragment.source}")
+                )
+                    result = Capture(fragment.source, classType);
+            }
+            return result;
+        }
+
+        private static object Capture(object source, Type classType)
+        {
+            PropertyInfo[] sourceProps = source.GetType().GetProperties();
+            List<PropertyInfo> targets = classType.GetProperties().Where(p => p.CanWrite).ToList();
+            Dictionary<string, object> values = new Dictionary<string, object>();
+
+            foreach (PropertyInfo target in targets)
+            {
+                PropertyInfo from = sourceProps.FirstOrDefault(p =>
+                    p.Name == target.Name && p.CanRead && p.GetIndexParameters().Length == 0
+                );
+                if (from == null)
+                    continue;
+
+                try
+                {
+                    values[target.Name] = from.GetValue(source);
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.SendLog($"{from.Name}: {ex.Message}", LogLevel.Error);
+                }
+            }
+
+            object backup = Activator.CreateInstance(classType);
+            JObject json = JObject.FromObject(values, Serializer);
+
+            foreach (PropertyInfo target in targets)
+            {
+                // Missing or unreadable: leave unset so the old value is kept
+                if (!values.TryGetValue(target.Name, out object raw))
+                    continue;
+
+                if (raw == null)
+                {
+                    // A real null is recorded, but never turned into default(T)
+                    if (!target.PropertyType.IsValueType)
+                        target.SetValue(backup, null);
+                }
+                else if (json.TryGetValue(target.Name, out JToken token))
+                {
+                    object value = token.ToObject(target.PropertyType, Serializer);
+                    if (value != null) // null here means conversion failed
+                        target.SetValue(backup, value);
+                }
+            }
+            return backup;
+        }
+
+        // Fill gaps from the old backup, only for keys the class still declares
+        private static void KeepPrevious(JObject output, JObject old, Type classType)
+        {
+            if (old?[classType.Name] is not JObject previous)
+                return;
+
+            if (output[classType.Name] is not JObject fresh)
+                output[classType.Name] = fresh = new JObject();
+
+            HashSet<string> declared = classType.GetProperties().Select(p => p.Name).ToHashSet();
+            foreach (JProperty property in previous.Properties())
+                if (declared.Contains(property.Name) && !fresh.ContainsKey(property.Name))
+                    fresh.Add(property.Name, property.Value);
+        }
+
+        public static void CreateBackup(int profile)
+        {
             if (profile == 1)
-            {
-                NotificationSystem.Pop(
-                    "starq-smc-game-settings-update",
-                    delay: 1f,
-                    text: LocalizedString.Id($"{Mod.Id}.Working")
-                );
-                NotificationSystem.Pop(
-                    "starq-smc-mod-settings-update",
-                    delay: 1f,
-                    text: LocalizedString.Id($"{Mod.Id}.Working")
-                );
-            }
-            if (!ModDatabase.isModDatabaseLoaded)
-            {
-                LogHelper.SendLog("Mod Database wasn't loaded. Attempting to reload");
-                Task.Run(() => ModDatabase.LoadModDatabase()).Wait();
-            }
-
-            string backupFile = profile switch
-            {
-                0 => backupFile0,
-                1 => backupFile1,
-                2 => backupFile2,
-                3 => backupFile3,
-                4 => backupFile4,
-                5 => backupFile5,
-                6 => backupFile6,
-                7 => backupFile7,
-                8 => backupFile8,
-                9 => backupFile9,
-                _ => backupFile1,
-            };
-            LogHelper.SendLog($"Creating Mod Settings Backup: {Path.GetFileName(backupFile)}");
-            string directoryPath = Path.GetDirectoryName(backupFile);
-            if (!Directory.Exists(directoryPath))
-            {
-                Directory.CreateDirectory(directoryPath);
-            }
-
-            ModSettings ModSettings = new()
-            {
-                ModVersion = Mod.Version,
-                LastUpdated = DateTime.Now.ToLongDateString(),
-            };
-
-            // Sections of the old backup, kept as raw JSON in case we can't rebuild them.
-            Dictionary<string, JToken> previousSections = new();
-
+                SettingsBackupCommon.PopWorking();
             try
             {
-                if (ModDatabaseInfo == null || !ModDatabaseInfo.Any())
+                if (!EnsureModDatabase())
                 {
-                    LogHelper.SendLog(
-                        "ModDatabaseInfo is null or empty. Reloading Mod Database..."
-                    );
-                    Task.Run(() => ModDatabase.LoadModDatabase()).Wait();
-                    ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
-                    if (ModDatabaseInfo == null || !ModDatabaseInfo.Any())
-                    {
-                        LogHelper.SendLog(
-                            "Failed to initialize ModDatabaseInfo after reloading. Aborting backup.",
-                            LogLevel.Error
-                        );
-                        return;
-                    }
-                }
-                JObject jsonObject = null;
-                if (File.Exists(backupFile))
-                {
-                    string jsonStringRead = File.ReadAllText(backupFile);
-                    if (!string.IsNullOrEmpty(jsonStringRead))
-                    {
-                        try
-                        {
-                            jsonObject = ParseBackup(jsonStringRead);
-                        }
-                        catch
-                        {
-                            LogHelper.SendLog($"Error reading {backupFile}");
-                        }
-                    }
+                    LogHelper.SendLog("Mod Database unavailable. Aborting backup.", LogLevel.Error);
+                    return;
                 }
 
-                foreach (var entry in ModDatabaseInfo)
+                string file = SettingsBackupCommon.GetBackupFile(
+                    profile,
+                    SettingsBackupCommon.RestoreTypes.Mod
+                );
+                LogHelper.SendLog($"Creating Mod Settings Backup: {Path.GetFileName(file)}");
+                Directory.CreateDirectory(Path.GetDirectoryName(file));
+
+                JObject old = null;
+                try
                 {
-                    //try
-                    //{
-                    //    LogHelper.SendLog(entry.Key);
-                    //}
-                    //catch (Exception)
-                    //{
-                    //    LogHelper.SendLog($"entry.Key");
-                    //}
-                    //try
-                    //{
-                    //    LogHelper.SendLog(entry.Value.ModName);
-                    //    LogHelper.SendLog(entry.Value.Author);
-                    //    LogHelper.SendLog(entry.Value.PDX_ID);
-                    //    LogHelper.SendLog(entry.Value.AssemblyName);
-                    //    LogHelper.SendLog(entry.Value.FragmentSource);
-                    //    LogHelper.SendLog(entry.Value.ClassType.Name);
-                    //    LogHelper.SendLog(entry.Value.Backupable);
-                    //}
-                    //catch (Exception)
-                    //{
-                    //    LogHelper.SendLog($"entry.Value");
-                    //}
-                    if (entry.Value.Backupable == false)
+                    if (File.Exists(file))
+                        old = SettingsBackupCommon.ParseBackup(File.ReadAllText(file));
+                }
+                catch (Exception ex)
+                {
+                    LogHelper.SendLog($"Error reading {file}: {ex.Message}");
+                }
+
+                ModSettings settings = new()
+                {
+                    ModVersion = Mod.Version,
+                    LastUpdated = DateTime.Now.ToLongDateString(),
+                };
+
+                List<KeyValuePair<string, ModInfo>> entries = ModDatabaseInfo
+                    .Where(e => e.Value.Backupable != false)
+                    .ToList();
+
+                // Sections of the old backup, kept as raw JSON in case we can't rebuild them.
+                Dictionary<string, JToken> previousSections = new();
+
+                foreach (KeyValuePair<string, ModInfo> entry in entries)
+                {
+                    ModInfo info = entry.Value;
+                    if (!loadedMods.Contains(info.AssemblyName))
                         continue;
 
-                    LogHelper.SendLog($"Backing up {entry.Value.ModName}", LogLevel.DEVD);
                     try
                     {
-                        string sectionName = entry.Key;
-                        string fragmentSource = entry.Value.FragmentSource;
-                        Type classType = entry.Value.ClassType;
-                        string assembly = entry.Value.AssemblyName;
+                        object section = ReadModSection(
+                            entry.Key,
+                            FixFragment(info.FragmentSource),
+                            info.ClassType
+                        );
 
-                        //LogHelper.SendLog(
-                        //    $"Entry ready for backup: {sectionName}, {fragmentSource}, {classType.Name}, {assembly}"
-                        //);
-
-                        if (fragmentSource == "FiveTwentyNineTiles.ModSettings")
-                        {
-                            fragmentSource = "529.";
-                        }
-                        if (fragmentSource == "AutoDistrictNameStations.ModOptions")
-                        {
-                            fragmentSource = "AutoDistrict.";
-                        }
-                        //LogHelper.SendLog(
-                        //    $"Entry ready for backup: {sectionName}, {fragmentSource}, {classType.Name}, {assembly}"
-                        //);
-
-                        PropertyInfo property = null;
-                        try
-                        {
-                            property = typeof(ModSettings).GetProperty($"{classType.Name}");
-                            //LogHelper.SendLog($"{property.Name} found");
-                        }
-                        catch (Exception)
-                        {
-                            //LogHelper.SendLog($"property not found");
-                            continue;
-                        }
-                        object sectionSettings; // = Activator.CreateInstance(classType);
-                        sectionSettings = default;
-                        //LogHelper.SendLog(loadedMods.Contains(assembly));
-                        if (loadedMods.Contains(assembly))
-                        {
-                            try
-                            {
-                                sectionSettings = GetSettingsData(
-                                    sectionName,
-                                    fragmentSource,
-                                    sectionSettings,
-                                    classType
-                                );
-                            }
-                            catch (Exception ex)
-                            {
-                                LogHelper.SendLog(
-                                    $"ERROR getting SettingsData for {classType} => {sectionName} => {fragmentSource}\n{ex}"
-                                );
-                            }
-                        }
-
-                        // Keep the old section around to fill any gap we leave below, whether the
-                        // mod isn't loaded or we just couldn't read it. Only the keys the mapping
-                        // class still declares, same as the old rebuild did, so a property dropped
-                        // from the class stops coming back.
-                        if (jsonObject?[classType.Name] is JObject previous)
-                        {
-                            previousSections[classType.Name] = OnlyDeclaredKeys(
-                                previous,
-                                classType
-                            );
-                        }
-
-                        //string TempForLogging = JsonConvert.SerializeObject(sectionSettings);
-                        //LogHelper.SendLog(TempForLogging);
-                        property?.SetValue(ModSettings, sectionSettings);
+                        typeof(ModSettings)
+                            .GetProperty(info.ClassType.Name)
+                            ?.SetValue(settings, section);
                     }
                     catch (Exception ex)
                     {
                         LogHelper.SendLog(ex);
                     }
                 }
-            }
-            catch (Exception ex)
-            {
-                LogHelper.SendLog(ex);
-            }
 
-            try
-            {
-                // FromObject, not Parse of a serialized string: re-reading our own JSON turns a
-                // date-shaped setting into a DateTime and writes it back different.
                 JObject output = JObject.FromObject(
-                    ModSettings,
+                    settings,
                     JsonSerializer.CreateDefault(JsonSettings)
                 );
 
-                // Fill in what we couldn't read, key by key. Whole-section replacement threw away
-                // the good half whenever one getter failed, and kept nothing when they all did.
-                foreach (var section in previousSections)
+                foreach (KeyValuePair<string, ModInfo> entry in entries)
                 {
-                    if (!(output[section.Key] is JObject fresh))
-                    {
-                        output[section.Key] = section.Value;
-                        continue;
-                    }
-
-                    foreach (JProperty old in ((JObject)section.Value).Properties())
-                    {
-                        // TryGetValue, not a null check: a key we wrote as null is present and must
-                        // stay null, and fresh["X"] on a JSON null is not a C# null.
-                        if (!fresh.TryGetValue(old.Name, out _))
-                        {
-                            fresh.Add(old.Name, old.Value);
-                        }
-                    }
+                    if (entry.Value.ClassType != null)
+                        KeepPrevious(output, old, entry.Value.ClassType);
                 }
-                File.WriteAllText(backupFile, output.ToString(Formatting.Indented));
+
+                File.WriteAllText(file, output.ToString(Formatting.Indented));
                 LogHelper.SendLog(
-                    $"Mod Settings backup created successfully: {Path.GetFileName(backupFile)}"
+                    $"Mod Settings backup created successfully: {Path.GetFileName(file)}"
                 );
             }
             catch (Exception ex)
@@ -464,14 +395,14 @@ namespace SimpleModCheckerPlus.Systems
             IEnumerable<SettingAsset> settingAssets;
             if (name == "80095")
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains("Traffic General Settings")
                 );
                 settingAssets = AssetDatabase.global.GetAssets(filter);
             }
             else if (name == "74286")
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains("FPSLimiter General Settings")
                     || asset.name.Contains("FPSLimiter")
                     || asset.name.Contains("FPS_Limiter")
@@ -480,7 +411,7 @@ namespace SimpleModCheckerPlus.Systems
             }
             else if (name == "75613")
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains("Mods_Yenyang_Water_Features")
                     || asset.name.Contains("WaterFeatures")
                     || asset.name.Contains("Water_Feature")
@@ -489,7 +420,7 @@ namespace SimpleModCheckerPlus.Systems
             }
             else if (name == "75250")
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains("Mods_Yenyang_Better_Bulldozer")
                     || asset.name.Contains("BetterBulldozer")
                     || asset.name.Contains("Better_Bulldozer")
@@ -498,7 +429,7 @@ namespace SimpleModCheckerPlus.Systems
             }
             else if (name == "75993")
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains("Mods_Yenyang_Tree_Controller")
                     || asset.name.Contains("TreeController")
                     || asset.name.Contains("Tree_Controller")
@@ -507,97 +438,48 @@ namespace SimpleModCheckerPlus.Systems
             }
             else
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
+                SearchFilter<SettingAsset> filter = SearchFilter<SettingAsset>.ByCondition(asset =>
                     asset.name.Contains(fragmentSource[..fragmentSource.IndexOf(".")])
                     || asset.name.Contains(name)
                 );
                 settingAssets = AssetDatabase.global.GetAssets(filter);
             }
-            //LogHelper.SendLog($"Getting settings: {name} ({settingAssets.Count()})");
             bool ProcessedFragmentSource = false;
             foreach (SettingAsset settingAsset in settingAssets)
             {
-                //try { LogHelper.SendLog("settingAsset.name is " + settingAsset.name); } catch (Exception ex) { LogHelper.SendLog(ex); }
-                //foreach (var fragment in settingAsset)
-                //{ try { LogHelper.SendLog(fragment.name); } catch (Exception ex) { LogHelper.SendLog(ex); } }
-                foreach (var fragment in settingAsset)
+                foreach (SettingAsset.Fragment fragment in settingAsset)
                 {
-                    //LogHelper.SendLog("var fragment in settingAsset");
-                    //try { LogHelper.SendLog(fragment.name); } catch (Exception ex) { LogHelper.SendLog(ex); }
                     if (fragment.source == null)
-                    {
-                        //LogHelper.SendLog("fragment.source == null");
                         continue;
-                    }
-                    //try { LogHelper.SendLog(fragment.source); } catch (Exception ex) { LogHelper.SendLog(ex); }
-                    //try { LogHelper.SendLog(fragment.source.GetType()); } catch (Exception ex) { LogHelper.SendLog(ex); }
-                    //try { LogHelper.SendLog(fragment.source.GetType().Name); } catch (Exception ex) { LogHelper.SendLog(ex); }
 
-                    //try { LogHelper.SendLog($"{fragment.name} is {fragment.source.GetType().Name}"); } catch (Exception ex) { LogHelper.SendLog(ex); }
-                    if (fragment.source.GetType().Name == "UnityLogger") { }
-                    //else if (
-                    //    fragment.source.ToString().Contains("=====APM Settings=====")
-                    //    && name == "78903"
-                    //)
-                    //{
-                    //    (ProcessedFragmentSource, settingsBackup) = ProcessFragmentSource(
-                    //        fragment.source,
-                    //        classType,
-                    //        JsonSerializerSettings
-                    //    );
-                    //}
-                    else
-                    {
-                        //LogHelper.SendLog($"{name}+{fragment.source}", LogLevel.DEV);
-                        bool validity = ModSettingsMap.IsValid($"{name}+{fragment.source}");
-                        //LogHelper.SendLog($"{fragment.source}+{name} is {validity}", LogLevel.DEV);
-                        if (validity)
-                        {
-                            (ProcessedFragmentSource, settingsBackup) = ProcessFragmentSource(
-                                fragment.source,
-                                classType
-                            );
-                        }
-                        else
-                        {
-                            continue;
-                        }
-                    }
+                    if (fragment.source.GetType().Name == "UnityLogger")
+                        continue;
+
+                    bool validity = ModSettingsMap.IsValid($"{name}+{fragment.source}");
+                    //LogHelper.SendLog($"{fragment.source}+{name} is {validity}", LogLevel.DEV);
+                    if (!validity)
+                        continue;
+
+                    (ProcessedFragmentSource, settingsBackup) = ProcessFragmentSource(
+                        fragment.source,
+                        classType
+                    );
                 }
                 if (ProcessedFragmentSource)
-                {
                     continue;
-                }
             }
             if (ProcessedFragmentSource)
-            {
-                //if (log) LogHelper.SendLog($"Retrieved valid settings for {name}");
                 return settingsBackup;
-            }
-            else
-            {
-                return null;
-            }
+
+            return null;
         }
 
         // Marks a getter that threw, so we can tell it apart from one that returned null.
         private static readonly object Unreadable = new();
 
-        /// <summary>
-        /// Reads a backup file. JObject.Parse turns a date-shaped setting into a DateTime and hands
-        /// back a different string than the mod stored, so we tell the reader to leave strings be.
-        /// </summary>
-        private static JObject ParseBackup(string json)
-        {
-            using StringReader text = new(json);
-            using JsonTextReader reader = new(text) { DateParseHandling = DateParseHandling.None };
-
-            return JObject.Load(reader);
-        }
-
         private static (bool, object) ProcessFragmentSource(object source, Type classType)
         {
-            var props = source
+            Dictionary<string, object> props = source
                 .GetType()
                 .GetProperties()
                 .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
@@ -607,15 +489,7 @@ namespace SimpleModCheckerPlus.Systems
                     {
                         try
                         {
-                            var sw = System.Diagnostics.Stopwatch.StartNew();
-
-                            var value = p.GetValue(source);
-
-                            sw.Stop();
-                            //LogHelper.SendLog(
-                            //    $"OK: {p.Name} took {sw.ElapsedMilliseconds}ms",
-                            //    LogLevel.DEV
-                            //);
+                            object value = p.GetValue(source);
 
                             return value;
                         }
@@ -629,25 +503,18 @@ namespace SimpleModCheckerPlus.Systems
 
             // Drop the ones that threw, so what's left is what the mod actually told us. A getter
             // that failed and a getter that returned null are not the same thing.
-            foreach (var failed in props.Where(p => p.Value == Unreadable).ToList())
-            {
+            foreach (
+                KeyValuePair<string, object> failed in props
+                    .Where(p => p.Value == Unreadable)
+                    .ToList()
+            )
                 props.Remove(failed.Key);
-            }
-            //LogHelper.SendLog($"Processing fragment source for {classType.Name}", LogLevel.DEV);
-            object settingsBackup = (ISettingsBackup)Activator.CreateInstance(classType);
-            //LogHelper.SendLog($"SettingsBackup found for {classType.Name}", LogLevel.DEV);
-            JObject sourceObj = JObject.FromObject(props, Serializer);
-            //LogHelper.SendLog(
-            //    $"JObject retrieved for fragment source {classType.Name}",
-            //    LogLevel.DEV
-            //);
 
-#if DEBUG
-            //string TempForLogging = JsonConvert.SerializeObject(sourceObj);
-            //LogHelper.SendLog(TempForLogging, LogLevel.DEV);
-#endif
-            var properties = classType.GetProperties();
-            foreach (var property in properties)
+            object settingsBackup = (ISettingsBackup)Activator.CreateInstance(classType);
+            JObject sourceObj = JObject.FromObject(props, Serializer);
+
+            PropertyInfo[] properties = classType.GetProperties();
+            foreach (PropertyInfo property in properties)
             {
                 if (property.CanWrite)
                 {
@@ -656,9 +523,7 @@ namespace SimpleModCheckerPlus.Systems
                     // all means the mod doesn't have this property, or its getter threw. Leave it
                     // unset, that's what keeps it out of the backup.
                     if (!props.TryGetValue(property.Name, out object raw))
-                    {
                         continue;
-                    }
 
                     if (raw == null)
                     {
@@ -667,140 +532,72 @@ namespace SimpleModCheckerPlus.Systems
                         // forward over it. Reference types only: reflection would turn a null into
                         // default(T), which is the bug this all started with.
                         if (!property.PropertyType.IsValueType)
-                        {
                             property.SetValue(settingsBackup, null);
-                        }
                     }
                     else if (sourceObj.TryGetValue(property.Name, out JToken valueToken))
                     {
-                        var value = valueToken.ToObject(property.PropertyType, Serializer);
+                        object value = valueToken.ToObject(property.PropertyType, Serializer);
 
                         // Null out of a non-null value means the conversion failed and the error
                         // handler ate it. We read nothing, so record nothing.
                         if (value != null)
-                        {
                             property.SetValue(settingsBackup, value);
-                        }
                     }
                 }
             }
             return (true, settingsBackup);
         }
 
-        public void RestoreBackup(int profile, bool log = true)
+        public void RestoreBackup(int profile)
         {
-            i = 0;
-            string backupFile = profile switch
+            string file = SettingsBackupCommon.GetBackupFile(
+                profile,
+                SettingsBackupCommon.RestoreTypes.Mod
+            );
+
+            if (!File.Exists(file))
             {
-                0 => backupFile0,
-                1 => backupFile1,
-                2 => backupFile2,
-                3 => backupFile3,
-                4 => backupFile4,
-                5 => backupFile5,
-                6 => backupFile6,
-                7 => backupFile7,
-                8 => backupFile8,
-                9 => backupFile9,
-                _ => backupFile1,
-            };
-            if (!File.Exists(backupFile))
-            {
-                LogHelper.SendLog(
-                    "Trying to Restore Backup, when Backup file is not found.",
-                    LogLevel.Error
-                );
+                LogHelper.SendLog("Backup file not found.", LogLevel.Error);
                 return;
             }
 
-            LogHelper.SendLog("Restoring Mod Settings Backup");
-            string jsonString = File.ReadAllText(backupFile);
-            JObject jsonObject = ParseBackup(jsonString);
-
             try
             {
-                LogHelper.SendLog($"{ModDatabaseInfo.Count} mods in DB");
-                foreach (var entry in ModDatabaseInfo)
+                LogHelper.SendLog($"Restoring Backup {Path.GetFileName(file)}");
+                JObject json = SettingsBackupCommon.ParseBackup(File.ReadAllText(file));
+                int count = 0;
+
+                foreach (KeyValuePair<string, ModInfo> entry in ModDatabaseInfo)
                 {
-                    if (entry.Value.Backupable != true)
+                    ModInfo info = entry.Value;
+                    if (info.Backupable != true)
                         continue;
 
-                    string sectionName = entry.Key;
-                    string fragmentSource = entry.Value.FragmentSource;
-                    Type classType = entry.Value.ClassType;
-                    string assembly = entry.Value.AssemblyName;
+                    if (loadedMods.Contains(info.AssemblyName))
+                        count += RestoreMod(
+                            entry.Key,
+                            info.AssemblyName,
+                            FixFragment(info.FragmentSource),
+                            info.ClassType.Name,
+                            json
+                        );
 
-                    //LogHelper.SendLog($"{sectionName}__{fragmentSource}");
-                    //LogHelper.SendLog($"{assembly}");
-                    //LogHelper.SendLog($"{classType.Name}");
-                    if (fragmentSource == "FiveTwentyNineTiles.ModSettings")
-                    {
-                        fragmentSource = "529.";
-                    }
-                    if (fragmentSource == "AutoDistrictNameStations.ModOptions")
-                    {
-                        fragmentSource = "AutoDistrict.";
-                    }
-
-                    if (!loadedMods.Contains(assembly))
-                    {
-                        if (log)
-                            LogHelper.SendLog($"skipping {assembly}...");
-                    }
-                    else
-                    {
-                        LogHelper.CheckNull(
-                            assembly,
-                            $"{sectionName} assembly",
-                            level: LogLevel.Info
-                        );
-                        LogHelper.CheckNull(
-                            fragmentSource,
-                            $"{sectionName} fragmentSource",
-                            level: LogLevel.Info
-                        );
-                        LogHelper.CheckNull(
-                            jsonObject,
-                            $"{sectionName} jsonObject",
-                            level: LogLevel.Info
-                        );
-                        LogHelper.CheckNull(
-                            classType,
-                            $"{sectionName} classType",
-                            level: LogLevel.Info
-                        );
-                        LogHelper.CheckNull(
-                            classType.Name,
-                            $"{sectionName} classType.Name",
-                            level: LogLevel.Info
-                        );
-                        SetSettings(assembly, fragmentSource, jsonObject, classType.Name, log);
-                    }
+                    LogHelper.SendLog($"skipping {info.AssemblyName}...", LogLevel.DEVD);
                 }
 
-                if (i > 0)
-                {
-                    NotificationSystem.Pop(
-                        "starq-smc-mod-settings-restore",
-                        title: Mod.Name,
-                        text: new LocalizedString(
-                            $"{Mod.Id}.RestoreModsSettings",
-                            null,
-                            new Dictionary<string, ILocElement>
-                            {
-                                { "Count", new LocalizedNumber<int>(i) },
-                            }
-                        ),
-                        delay: 30f
-                    );
-                    LogHelper.SendLog(
-                        $"Mod Settings Restoration Complete: {Path.GetFileName(backupFile)}... ({i} options restored)"
-                    );
-                }
-                else
+                if (count == 0)
                 {
                     LogHelper.SendLog("No changes found to restore Mod Settings...");
+                    return;
                 }
+
+                SettingsBackupCommon.PopRestored(
+                    "starq-smc-mod-settings-restore",
+                    "RestoreModsSettings",
+                    count,
+                    30f
+                );
+                LogHelper.SendLog($"Mod Settings Restoration Complete: {count} options restored");
             }
             catch (Exception ex)
             {
@@ -808,141 +605,92 @@ namespace SimpleModCheckerPlus.Systems
             }
         }
 
-        public void SetSettings(
-            string name,
+        private static int RestoreMod(
+            string sectionName,
+            string assembly,
             string fragmentSource,
-            JObject sourceObj,
             string className,
-            bool log
+            JObject json
         )
         {
-            //LogHelper.SendLog($"Setting Settings for {name} with {fragmentSource} in {className}");
+            int count = 0;
             try
             {
-                var filter = SearchFilter<SettingAsset>.ByCondition(asset =>
-                    asset.name.Contains(fragmentSource[..fragmentSource.IndexOf(".")])
-                    || asset.name.Contains(name)
-                );
-                var settingAssets = AssetDatabase.global.GetAssets(filter);
-                //LogHelper.SendLog($"Setting settings: {name} ({settingAssets.Count()})");
-                foreach (SettingAsset settingAsset in settingAssets)
+                if (json[className] is not JObject section)
                 {
-                    foreach (var fragment in settingAsset)
+                    LogHelper.SendLog(
+                        $"{className} settings not found in the backup.",
+                        LogLevel.DEVD
+                    );
+                    return 0;
+                }
+
+                List<string> terms = new() { fragmentSource.Split('.')[0], assembly };
+
+                if (AssetAliases.TryGetValue(sectionName, out string[] known))
+                    terms.AddRange(known);
+
+                foreach (SettingAsset asset in FindAssets(terms.ToArray()))
+                foreach (SettingAsset.Fragment fragment in asset)
+                {
+                    if (
+                        fragment.source == null
+                        || ModSettingsMap.GetClassName($"{fragment.source}+{assembly}") != className
+                    )
+                        continue;
+
+                    foreach (JProperty saved in section.Properties())
                     {
-                        // Skip it, don't stop: an empty fragment can sit ahead of the one we want,
-                        // and breaking here left those mods backed up but never restored.
-                        if (fragment.source == null)
+                        PropertyInfo property = fragment.source.GetType().GetProperty(saved.Name);
+                        if (
+                            property?.CanWrite != true
+                            || property
+                                .PropertyType.ToString()
+                                .StartsWith("Game.Input.ProxyBinding")
+                        )
                             continue;
-                        string fragmentSourceType = fragment.source.ToString();
-                        string sectionKey = ModSettingsMap.GetClassName(
-                            $"{fragmentSourceType}+{name}"
-                        );
-                        //LogHelper.SendLog(fragmentSourceType);
-                        //LogHelper.SendLog($"{fragmentSourceType}+{name}");
-                        //LogHelper.SendLog($"{sectionKey} == {className}");
-                        //LogHelper.SendLog($"{sectionKey != null}");
-                        if (sectionKey != null && sectionKey == className)
-                        {
-                            //LogHelper.SendLog("sectionKey != null && sectionKey == className");
-                            if (sourceObj[sectionKey] is JObject jsonSettingsSection)
-                            {
-                                //LogHelper.SendLog("sourceObj[sectionKey] is JObject jsonSettingsSection)");
-                                foreach (JProperty prop in jsonSettingsSection.Properties())
-                                {
-                                    PropertyInfo propInfo = fragment
-                                        .source.GetType()
-                                        .GetProperty(prop.Name);
-                                    if (
-                                        propInfo != null
-                                        && propInfo.CanWrite
-                                        && !propInfo
-                                            .ToString()
-                                            .StartsWith("Game.Input.ProxyBinding")
-                                    )
-                                    {
-                                        // A mod's accessor can throw. Keep it to this one property:
-                                        // letting it out skips the rest of the mod and the save
-                                        // below, leaving it half restored.
-                                        try
-                                        {
-                                            var oldValue = propInfo.GetValue(fragment.source);
-                                            var newValue = prop.Value.ToObject(
-                                                propInfo.PropertyType,
-                                                Serializer
-                                            );
 
-                                            // Never restore a null: old backups are full of them,
-                                            // and writing one back blanks a string or turns a
-                                            // value type into default(T). Leave the mod with what
-                                            // it has, the user's value or its own default.
-                                            if (newValue == null)
-                                            {
-                                                continue;
-                                            }
+                        if (
+                            SettingsBackupCommon.TryRestore(
+                                property,
+                                fragment.source,
+                                saved.Value,
+                                $"{className}:{saved.Name}",
+                                Serializer
+                            )
+                            && className != "SimpleModCheckerSettings"
+                        )
+                            count++;
+                    }
 
-                                            if (!Equals(oldValue, newValue))
-                                            {
-                                                // Count and log after the write, not before: a
-                                                // setter that throws must not be reported as a
-                                                // restored option.
-                                                propInfo.SetValue(fragment.source, newValue);
-                                                LogHelper.SendLog(
-                                                    $"Restoring '{sectionKey}:{prop.Name}': {oldValue} => {newValue}."
-                                                );
-                                                if (sectionKey != "SimpleModCheckerSettings")
-                                                {
-                                                    i++;
-                                                }
-                                            }
-                                        }
-                                        catch (Exception ex)
-                                        {
-                                            LogHelper.SendLog(
-                                                $"ERROR restoring '{sectionKey}:{prop.Name}': {ex}",
-                                                LogLevel.Error
-                                            );
-                                        }
-                                    }
-                                }
+                    try
+                    {
+                        // FIXME: SettingAsset.Save is async void, so this doesn't wait for the save
+                        Task.Run(() => asset.Save(true)).Wait();
 
-                                try
-                                {
-                                    // FIXME: this doesn't wait for anything. SettingAsset.Save is
-                                    // async void, so the task completes at its first await and we
-                                    // log a save that hasn't happened yet. The awaitable overload
-                                    // is internal.
-                                    Task.Run(() => settingAsset.Save(true)).Wait();
-                                    if (log)
-                                        LogHelper.SendLog($"{sectionKey} setting saved.");
-                                }
-                                catch (Exception ex)
-                                {
-                                    LogHelper.SendLog($"Error saving {sectionKey} settings: {ex}");
-                                }
-                            }
-                            else
-                            {
-                                LogHelper.SendLog(
-                                    $"{sectionKey} settings not found in the backup.",
-                                    LogLevel.DEV
-                                );
-                            }
-                        }
+                        LogHelper.SendLog($"{className} save requested.", LogLevel.DEVD);
+                    }
+                    catch (Exception ex)
+                    {
+                        LogHelper.SendLog($"Error saving {className} settings: {ex}");
                     }
                 }
             }
             catch (Exception ex)
             {
-                LogHelper.SendLog($"{name} not found. Skipping restore... {ex}");
+                LogHelper.SendLog($"Error restoring {assembly}: {ex}");
             }
+            return count;
         }
 
 #if DEBUG
         public void GetSettingsFiles()
         {
-            var settingAssets = AssetDatabase.global.GetAssets<SettingAsset>("");
+            IEnumerable<SettingAsset> settingAssets = AssetDatabase.global.GetAssets<SettingAsset>(
+                ""
+            );
             LogHelper.SendLog($"Found: {settingAssets.Count()}");
-            foreach (var settingAsset in settingAssets)
+            foreach (SettingAsset settingAsset in settingAssets)
             {
                 if (
                     settingAsset.name.Contains("Logger")

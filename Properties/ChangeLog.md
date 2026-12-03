@@ -1,1 +1,2 @@
-- Added new game settings backup for 1.6.4f1.
+- Added new game settings backup for 1.7.0f1.
+- Simplified backup systems.

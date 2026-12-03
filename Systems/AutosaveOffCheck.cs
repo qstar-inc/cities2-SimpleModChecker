@@ -3,6 +3,7 @@ using Colossal.Serialization.Entities;
 using Game;
 using Game.SceneFlow;
 using Game.Settings;
+using StarQ.Shared.Bridge;
 using StarQ.Shared.Extensions;
 using Unity.Entities;
 using UnityEngine.Scripting;

@@ -29,9 +29,7 @@ namespace SimpleModCheckerPlus
 
         public void OnLoad(UpdateSystem updateSystem)
         {
-            Instance = this;
-            LogHelper.Init(Id, log);
-            LocaleHelper.Init(Id, Name, GetReplacements, AddLocales);
+            StarQHelper.Init(Id, Name, log, GetReplacements, AddLocales);
             MigrateModsData();
 
             ModDatabaseJson = Path.Combine(DataDir, "ModDatabase.json");
@@ -39,28 +37,14 @@ namespace SimpleModCheckerPlus
 
             m_Setting = new Setting(this);
             m_Setting.RegisterInOptionsUI();
-            AssetDatabase.global.LoadSettings(
-                nameof(SimpleModCheckerPlus),
-                m_Setting,
-                new Setting(this)
-            );
+            AssetDatabase.global.LoadSettings(nameof(Id), m_Setting, new Setting(this));
 
             PDXModsPaths = ModHelper.GetPDXModsPath();
-
-            //Colossal.Core.MainThreadDispatcher.RegisterUpdater(TryFixUIMods);
 
             Task.Run(() => MigrateFiles()).Wait();
 
             Task.Run(() => ModDatabase.GetModDatabase()).Wait();
             Task.Run(() => ModDatabase.LoadModDatabase()).Wait();
-
-#if DEBUG
-            m_Setting.EnableVerboseLogging = true;
-#endif
-            //m_Setting.VerifyRunning = false;
-            //m_Setting.IsInGameOrEditor = false;
-            //m_Setting.ModFolderDropdown = "";
-            //GameSettingsBackup.SetErrorMuteCooldown(10);
 
             if (m_Setting.DisableContinueInGame)
                 SharedSettings.instance.userState.lastSaveGameMetadata = null;
@@ -81,22 +65,19 @@ namespace SimpleModCheckerPlus
 
         public void OnDispose()
         {
-            LocaleHelper.Dispose();
             if (m_Setting != null)
             {
                 try
                 {
                     if (m_Setting.DisableContinueInGame)
                     {
-                        if (m_Setting.EnableVerboseLogging)
-                            LogHelper.SendLog("Setting lastSaveGameMetadata to null");
+                        LogHelper.SendLog("Setting lastSaveGameMetadata to null", LogLevel.DEVD);
                         SharedSettings.instance.userState.lastSaveGameMetadata = null;
                     }
 
                     if (m_Setting.DisableContinueOnLauncher)
                     {
-                        if (m_Setting.EnableVerboseLogging)
-                            LogHelper.SendLog("Deleting continue_game.json");
+                        LogHelper.SendLog("Deleting continue_game.json", LogLevel.DEVD);
                         File.Delete($"{EnvPath.kUserDataPath}/continue_game.json");
                     }
                 }
@@ -107,10 +88,10 @@ namespace SimpleModCheckerPlus
 
                 if (m_Setting.DeleteCorrupted && CocCleaner.CanDelete.Count > 0)
                     CocCleaner.DeleteFolders();
-
-                m_Setting.UnregisterInOptionsUI();
-                m_Setting = null;
             }
+            LocaleHelper.Dispose();
+            m_Setting?.UnregisterInOptionsUI();
+            m_Setting = null;
         }
 
         public static Dictionary<string, string> GetReplacements()
@@ -173,7 +154,7 @@ namespace SimpleModCheckerPlus
                 .ToList();
             string finalLine =
                 $"{LocaleHelper.Translate(LocaleHelper.GetOptionsGroupLocaleId("SupportedMod"))} ({backupable.Count})\n";
-            foreach (var entry in backupable)
+            foreach (ModInfo entry in backupable)
             {
                 string name = entry.ModName ?? "(no name)";
                 string id = entry.PDX_ID ?? "(no id)";

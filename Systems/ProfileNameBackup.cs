@@ -23,16 +23,13 @@ namespace SimpleModCheckerPlus.Systems
 
     public partial class ProfileNameBackup : GameSystemBase
     {
-        public Mod _mod;
         private readonly string backupFile =
             $"{Mod.DataDir}\\SettingsBackup\\ProfileNameBackup.json";
 
         protected override void OnCreate()
         {
             if (File.Exists(backupFile))
-            {
                 RestoreBackup();
-            }
         }
 
         protected override void OnUpdate() { }
@@ -42,11 +39,11 @@ namespace SimpleModCheckerPlus.Systems
             try
             {
                 string directoryPath = Path.GetDirectoryName(backupFile);
-                if (!Directory.Exists(directoryPath))
-                {
+
+                if (!string.IsNullOrEmpty(directoryPath))
                     Directory.CreateDirectory(directoryPath);
-                }
-                var ProfileNames = new ProfileNames
+
+                ProfileNames ProfileNames = new()
                 {
                     Profile1 = Mod.m_Setting.ProfileName1,
                     Profile2 = Mod.m_Setting.ProfileName2,
@@ -59,8 +56,10 @@ namespace SimpleModCheckerPlus.Systems
                     Profile9 = Mod.m_Setting.ProfileName9,
                 };
 
-                string jsonString = JsonConvert.SerializeObject(ProfileNames, Formatting.Indented);
-                File.WriteAllText(backupFile, jsonString);
+                File.WriteAllText(
+                    backupFile,
+                    JsonConvert.SerializeObject(ProfileNames, Formatting.Indented)
+                );
             }
             catch (Exception ex)
             {
@@ -78,32 +77,25 @@ namespace SimpleModCheckerPlus.Systems
                     LogHelper.SendLog($"{backupFile} doesn't exist");
                     return;
                 }
-                string jsonString = File.ReadAllText(backupFile);
 
-                JObject jsonObject = JObject.Parse(jsonString);
-                if (jsonObject != null)
-                {
-                    ProfileNames ProfileNames = jsonObject.ToObject<ProfileNames>();
-                    //LogHelper.SendLog(ProfileNames.Profile1);
-                    if (Mod.m_Setting.ProfileName1 != ProfileNames.Profile1)
-                        Mod.m_Setting.ProfileName1 = ProfileNames.Profile1;
-                    if (Mod.m_Setting.ProfileName2 != ProfileNames.Profile2)
-                        Mod.m_Setting.ProfileName2 = ProfileNames.Profile2;
-                    if (Mod.m_Setting.ProfileName3 != ProfileNames.Profile3)
-                        Mod.m_Setting.ProfileName3 = ProfileNames.Profile3;
-                    if (Mod.m_Setting.ProfileName4 != ProfileNames.Profile4)
-                        Mod.m_Setting.ProfileName4 = ProfileNames.Profile4;
-                    if (Mod.m_Setting.ProfileName5 != ProfileNames.Profile5)
-                        Mod.m_Setting.ProfileName5 = ProfileNames.Profile5;
-                    if (Mod.m_Setting.ProfileName6 != ProfileNames.Profile6)
-                        Mod.m_Setting.ProfileName6 = ProfileNames.Profile6;
-                    if (Mod.m_Setting.ProfileName7 != ProfileNames.Profile7)
-                        Mod.m_Setting.ProfileName7 = ProfileNames.Profile7;
-                    if (Mod.m_Setting.ProfileName8 != ProfileNames.Profile8)
-                        Mod.m_Setting.ProfileName8 = ProfileNames.Profile8;
-                    if (Mod.m_Setting.ProfileName9 != ProfileNames.Profile9)
-                        Mod.m_Setting.ProfileName9 = ProfileNames.Profile9;
-                }
+                ProfileNames profiles = JsonConvert.DeserializeObject<ProfileNames>(
+                    File.ReadAllText(backupFile)
+                );
+
+                if (profiles == null)
+                    return;
+
+                Setting settings = Mod.m_Setting;
+
+                settings.ProfileName1 = profiles.Profile1;
+                settings.ProfileName2 = profiles.Profile2;
+                settings.ProfileName3 = profiles.Profile3;
+                settings.ProfileName4 = profiles.Profile4;
+                settings.ProfileName5 = profiles.Profile5;
+                settings.ProfileName6 = profiles.Profile6;
+                settings.ProfileName7 = profiles.Profile7;
+                settings.ProfileName8 = profiles.Profile8;
+                settings.ProfileName9 = profiles.Profile9;
             }
             catch (Exception ex)
             {
