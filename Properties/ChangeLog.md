@@ -1,2 +1,1 @@
-- Added new game settings backup for 1.7.0f1.
-- Simplified backup systems.
+- [FIX] Silently log NullReferneceException on mod settings restore.

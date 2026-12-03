@@ -32,7 +32,6 @@ namespace SimpleModCheckerPlus.Systems
             1,
             SettingsBackupCommon.RestoreTypes.Mod
         );
-        private static int i = 0;
 
         private bool AutoRestoreDone = false;
         private static readonly Dictionary<string, string> FragmentAliases = new()
@@ -331,9 +330,16 @@ namespace SimpleModCheckerPlus.Systems
                             info.ClassType
                         );
 
-                        typeof(ModSettings)
-                            .GetProperty(info.ClassType.Name)
-                            ?.SetValue(settings, section);
+                        if (section != null)
+                            typeof(ModSettings)
+                                .GetProperty(info.ClassType.Name)
+                                ?.SetValue(settings, section);
+                    }
+                    catch (NullReferenceException)
+                    {
+                        LogHelper.SendLog(
+                            $"NullReferenceException supressed, source {info.AssemblyName} => {info.FragmentSource}"
+                        );
                     }
                     catch (Exception ex)
                     {
@@ -489,9 +495,7 @@ namespace SimpleModCheckerPlus.Systems
                     {
                         try
                         {
-                            object value = p.GetValue(source);
-
-                            return value;
+                            return p.GetValue(source);
                         }
                         catch (Exception ex)
                         {

@@ -27,7 +27,7 @@ namespace SimpleModCheckerPlus.Systems
 
         internal static string GetBackupFile(int profile, RestoreTypes group)
         {
-            string groupText = string.Empty;
+            string groupText;
             switch (group)
             {
                 case RestoreTypes.Game:
