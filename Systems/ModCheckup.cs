@@ -529,7 +529,14 @@ namespace SimpleModCheckerPlus.Systems
 
                         //LogHelper.SendLog(normalizedFolder);
 
-                        if (!modLocationDict.TryGetValue(normalizedFolder, out string existingMod))
+                        // A mod can keep its DLL in a subfolder (for example one folder per version),
+                        // so a DLL loaded from inside the mod's folder counts as loaded too.
+                        if (
+                            !modLocationDict.ContainsKey(normalizedFolder)
+                            && !modLocationDict.Keys.Any(k =>
+                                k.StartsWith(normalizedFolder + "/", StringComparison.OrdinalIgnoreCase)
+                            )
+                        )
                             lm.Active = false;
                     }
                     catch (Exception exception)
