@@ -1,1 +1,1 @@
-- [FIX] Silently log NullReferneceException on mod settings restore.
+- [FIX] Additional logging to catch what is causing NullReferneceException on mod settings restore.

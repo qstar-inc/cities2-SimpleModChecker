@@ -256,7 +256,7 @@ namespace SimpleModCheckerPlus.Systems
                     SettingsBackupCommon.TryRestore(
                         member,
                         target,
-                        source[property.Name],
+                        SettingsBackupCommon.FindToken(source, property),
                         $"{path}.{member.Name}"
                     )
                 )

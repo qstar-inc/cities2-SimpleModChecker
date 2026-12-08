@@ -60,7 +60,9 @@ namespace SimpleModCheckerPlus.Systems
     public class GameGameplaySettings
     {
         public bool EdgeScrolling { get; set; }
-        public float EdgeScrollSensivity { get; set; }
+
+        [FormerNames("EdgeScrollSensivity")]
+        public float EdgeScrollingSensitivity { get; set; }
         public bool DayNightVisual { get; set; }
         public bool SnowVisual { get; set; }
         public bool RoadsideVisual { get; set; }

@@ -11,6 +11,14 @@ using StarQ.Shared.Extensions;
 
 namespace SimpleModCheckerPlus.Systems
 {
+    [AttributeUsage(AttributeTargets.Property)]
+    public sealed class FormerNamesAttribute : Attribute
+    {
+        public string[] Names { get; }
+
+        public FormerNamesAttribute(params string[] names) => Names = names;
+    }
+
     internal static class SettingsBackupCommon
     {
         internal enum RestoreTypes
@@ -19,11 +27,6 @@ namespace SimpleModCheckerPlus.Systems
             Mod,
             Keybinds,
         }
-
-        private static readonly Dictionary<string, string> NameOverrides = new()
-        {
-            { "EdgeScrollSensivity", "edgeScrollingSensitivity" },
-        };
 
         internal static string GetBackupFile(int profile, RestoreTypes group)
         {
@@ -51,16 +54,35 @@ namespace SimpleModCheckerPlus.Systems
 
         internal static MemberInfo FindMember(Type type, string backupName)
         {
-            string name = NameOverrides.TryGetValue(backupName, out var other) ? other : backupName;
             const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
 
             return (MemberInfo)
                     type.GetProperties(flags)
                         .FirstOrDefault(p =>
-                            p.Name.Equals(name, StringComparison.OrdinalIgnoreCase)
+                            p.Name.Equals(backupName, StringComparison.OrdinalIgnoreCase)
                         )
                 ?? type.GetFields(flags)
-                    .FirstOrDefault(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+                    .FirstOrDefault(f =>
+                        f.Name.Equals(backupName, StringComparison.OrdinalIgnoreCase)
+                    );
+        }
+
+        internal static JToken FindToken(JToken section, PropertyInfo property)
+        {
+            if (section is not JObject obj)
+                return null;
+
+            if (obj.TryGetValue(property.Name, out var token))
+                return token;
+
+            FormerNamesAttribute former = property.GetCustomAttribute<FormerNamesAttribute>();
+            if (former != null)
+            {
+                foreach (var name in former.Names)
+                    if (obj.TryGetValue(name, out token))
+                        return token;
+            }
+            return null;
         }
 
         internal static Type TypeOf(MemberInfo m) =>

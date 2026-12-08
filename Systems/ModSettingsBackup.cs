@@ -267,10 +267,12 @@ namespace SimpleModCheckerPlus.Systems
             if (output[classType.Name] is not JObject fresh)
                 output[classType.Name] = fresh = new JObject();
 
-            HashSet<string> declared = classType.GetProperties().Select(p => p.Name).ToHashSet();
-            foreach (JProperty property in previous.Properties())
-                if (declared.Contains(property.Name) && !fresh.ContainsKey(property.Name))
-                    fresh.Add(property.Name, property.Value);
+            foreach (PropertyInfo property in classType.GetProperties())
+            {
+                JToken token = SettingsBackupCommon.FindToken(previous, property);
+                if (token != null && !fresh.ContainsKey(property.Name))
+                    fresh.Add(property.Name, token);
+            }
         }
 
         public static void CreateBackup(int profile)
@@ -573,20 +575,39 @@ namespace SimpleModCheckerPlus.Systems
 
                 foreach (KeyValuePair<string, ModInfo> entry in ModDatabaseInfo)
                 {
-                    ModInfo info = entry.Value;
-                    if (info.Backupable != true)
-                        continue;
+                    try
+                    {
+                        ModInfo info = entry.Value;
+                        if (info.Backupable != true)
+                            continue;
 
-                    if (loadedMods.Contains(info.AssemblyName))
-                        count += RestoreMod(
-                            entry.Key,
-                            info.AssemblyName,
-                            FixFragment(info.FragmentSource),
-                            info.ClassType.Name,
-                            json
+                        if (loadedMods.Contains(info.AssemblyName))
+                            count += RestoreMod(
+                                entry.Key,
+                                info.AssemblyName,
+                                FixFragment(info.FragmentSource),
+                                info.ClassType,
+                                json
+                            );
+                        else
+                            LogHelper.SendLog($"skipping {info.AssemblyName}...", LogLevel.DEVD);
+                    }
+                    catch (Exception ex)
+                    {
+                        LogHelper.SendLog(
+                            $"Mod Settings Restoration Failed for {entry.Key} ({entry.Value.AssemblyName}, {entry.Value.Author}, {FixFragment(entry.Value.FragmentSource)}); {ex}"
                         );
 
-                    LogHelper.SendLog($"skipping {info.AssemblyName}...", LogLevel.DEVD);
+                        if (ex.GetBaseException().GetType() == typeof(NullReferenceException))
+                        {
+                            LogHelper.CheckNull(json, "JSON", level: LogLevel.Info);
+                            LogHelper.CheckNull(
+                                entry.Value.ClassType,
+                                "ClassType",
+                                level: LogLevel.Info
+                            );
+                        }
+                    }
                 }
 
                 if (count == 0)
@@ -613,10 +634,11 @@ namespace SimpleModCheckerPlus.Systems
             string sectionName,
             string assembly,
             string fragmentSource,
-            string className,
+            Type classType,
             JObject json
         )
         {
+            string className = classType.Name;
             int count = 0;
             try
             {
@@ -635,42 +657,52 @@ namespace SimpleModCheckerPlus.Systems
                     terms.AddRange(known);
 
                 foreach (SettingAsset asset in FindAssets(terms.ToArray()))
-                foreach (SettingAsset.Fragment fragment in asset)
                 {
-                    if (
-                        fragment.source == null
-                        || ModSettingsMap.GetClassName($"{fragment.source}+{assembly}") != className
-                    )
-                        continue;
-
-                    foreach (JProperty saved in section.Properties())
+                    int changed = 0;
+                    foreach (SettingAsset.Fragment fragment in asset)
                     {
-                        PropertyInfo property = fragment.source.GetType().GetProperty(saved.Name);
                         if (
-                            property?.CanWrite != true
-                            || property
-                                .PropertyType.ToString()
-                                .StartsWith("Game.Input.ProxyBinding")
+                            fragment.source == null
+                            || ModSettingsMap.GetClassName($"{fragment.source}+{assembly}")
+                                != className
                         )
                             continue;
 
-                        if (
-                            SettingsBackupCommon.TryRestore(
-                                property,
-                                fragment.source,
-                                saved.Value,
-                                $"{className}:{saved.Name}",
-                                Serializer
+                        foreach (PropertyInfo prop in classType.GetProperties())
+                        {
+                            PropertyInfo property = fragment
+                                .source.GetType()
+                                .GetProperty(prop.Name);
+                            if (
+                                property?.CanWrite != true
+                                || property
+                                    .PropertyType.ToString()
+                                    .StartsWith("Game.Input.ProxyBinding")
                             )
-                            && className != "SimpleModCheckerSettings"
-                        )
-                            count++;
+                                continue;
+
+                            if (
+                                SettingsBackupCommon.TryRestore(
+                                    property,
+                                    fragment.source,
+                                    SettingsBackupCommon.FindToken(section, prop),
+                                    $"{className}:{prop.Name}",
+                                    Serializer
+                                )
+                            )
+                                changed++;
+                        }
                     }
+
+                    if (changed == 0)
+                        continue;
+
+                    if (className != "SimpleModCheckerSettings")
+                        count += changed;
 
                     try
                     {
-                        // FIXME: SettingAsset.Save is async void, so this doesn't wait for the save
-                        Task.Run(() => asset.Save(true)).Wait();
+                        Task.Run(() => asset.Save(true));
 
                         LogHelper.SendLog($"{className} save requested.", LogLevel.DEVD);
                     }

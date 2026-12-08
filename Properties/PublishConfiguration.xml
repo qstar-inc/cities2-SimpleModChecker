@@ -47,7 +47,7 @@ In addition to the links attached on the sidebar, I'm available to contact in al
 - Cities: Skylines Official Discord: [Thread](https://discord.com/channels/263634513861541888/1572158236788924446) | [Invitation](https://discord.com/citiesskylines)
 - Cities: Skylines Modding Discord: [Thread](https://discord.com/channels/1024242828114673724/1518525133730353273) | [Invitation](https://discord.gg/q3dzd4p5Hx)
 
-Build 4.2.1 published on 2026-12-03 22:05 UTC.</LongDescription>
+Build 4.2.2 published on 2026-12-04 14:42 UTC.</LongDescription>
   <Thumbnail Value="Properties/Thumbnail.png" />
   <Screenshot Value="Properties/Screenshot01.png" />
   <Screenshot Value="Properties/Screenshot02.png" />
@@ -56,10 +56,10 @@ Build 4.2.1 published on 2026-12-03 22:05 UTC.</LongDescription>
   <Screenshot Value="Properties/Screenshot05.png" />
   <Tag Value="Code Mod" />
   <ForumLink Value="" />
-  <ModVersion Value="4.2.1" />
+  <ModVersion Value="4.2.2" />
   <GameVersion Value="1.7.0*" />
   <Dependency Id="" />
-  <ChangeLog>- [FIX] Silently log NullReferneceException on mod settings restore.
+  <ChangeLog>- [FIX] Additional logging to catch what is causing NullReferneceException on mod settings restore.
 </ChangeLog>
   <ExternalLink Type="github" Url="https://github.com/qstar-inc/cities2-SimpleModCheckerPlus" />
   <ExternalLink Type="discord" Url="https://discord.gg/U2PSjUzUuF" />
