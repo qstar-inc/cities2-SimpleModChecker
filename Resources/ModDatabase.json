@@ -1,7 +1,7 @@
 {
   "Metadata": {
-    "Version": "4.1.7",
-    "Time": 1788978060
+    "Version": "4.1.8",
+    "Time": 1788978061
   },
   "ModDatabaseInfo": {
     "74151": {
@@ -1449,7 +1449,8 @@
       "ClassType": "ChangeCompanySettings",
       "ModName": "Change Company",
       "Author": "rcav8tr",
-      "Backupable": true
+      "Backupable": false,
+      "Reason": "Mod adds global setting saving which conflicts with game's behaviour"
     },
     "116595": {
       "AssemblyName": "CustomizableMenu",

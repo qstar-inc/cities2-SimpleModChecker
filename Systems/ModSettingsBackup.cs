@@ -19,11 +19,13 @@ namespace SimpleModCheckerPlus.Systems
 {
     public partial class ModSettingsBackup : GameSystemBase
     {
-        public static ModCheckup SMC = new();
-        public static readonly List<string> loadedMods = SMC.GetLoadedMods();
+        public static readonly List<string> loadedMods = WorldHelper
+            .GetSystem<ModCheckup>()
+            .GetLoadedMods();
 
-        public static ConcurrentDictionary<string, ModInfo> ModDatabaseInfo =
+        public static ConcurrentDictionary<string, ModInfo> ModDatabaseInfo =>
             ModDatabase.ModDatabaseInfo;
+
         private static readonly string b_prev = SettingsBackupCommon.GetBackupFile(
             0,
             SettingsBackupCommon.RestoreTypes.Mod
@@ -135,24 +137,12 @@ namespace SimpleModCheckerPlus.Systems
             }
         }
 
-        private static bool EnsureModDatabase()
-        {
-            if (!ModDatabase.isModDatabaseLoaded || ModDatabaseInfo?.Any() != true)
-            {
-                LogHelper.SendLog("Loading Mod Database...");
-                Task.Run(() => ModDatabase.LoadModDatabase()).Wait();
-                ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
-            }
-            return ModDatabaseInfo?.Any() == true;
-        }
-
         public void InitializeAutoRestore()
         {
             if (AutoRestoreDone || !Mod.m_Setting.AutoRestoreSettingBackupOnStartup)
                 return;
 
             LogHelper.SendLog("Starting ModSettingsBackup process");
-            ModDatabaseInfo = ModDatabase.ModDatabaseInfo;
 
             if (File.Exists(b_auto))
             {
@@ -213,7 +203,7 @@ namespace SimpleModCheckerPlus.Systems
         {
             PropertyInfo[] sourceProps = source.GetType().GetProperties();
             List<PropertyInfo> targets = classType.GetProperties().Where(p => p.CanWrite).ToList();
-            Dictionary<string, object> values = new Dictionary<string, object>();
+            Dictionary<string, object> values = new();
 
             foreach (PropertyInfo target in targets)
             {
@@ -258,7 +248,12 @@ namespace SimpleModCheckerPlus.Systems
             return backup;
         }
 
-        // Fill gaps from the old backup, only for keys the class still declares
+        /// <summary>
+        /// The old backup section minus anything the mapping class no longer declares. Those
+        /// are curated: a property commented out of one is a property we stopped backing up on
+        /// purpose, and a stale copy would otherwise live in the file forever and get restored into
+        /// the mod.
+        /// </summary>
         private static void KeepPrevious(JObject output, JObject old, Type classType)
         {
             if (old?[classType.Name] is not JObject previous)
@@ -269,9 +264,13 @@ namespace SimpleModCheckerPlus.Systems
 
             foreach (PropertyInfo property in classType.GetProperties())
             {
+                if (fresh.ContainsKey(property.Name))
+                    continue;
+
                 JToken token = SettingsBackupCommon.FindToken(previous, property);
-                if (token != null && !fresh.ContainsKey(property.Name))
-                    fresh.Add(property.Name, token);
+
+                if (token != null)
+                    fresh.Add(property.Name, token.DeepClone());
             }
         }
 
@@ -281,12 +280,6 @@ namespace SimpleModCheckerPlus.Systems
                 SettingsBackupCommon.PopWorking();
             try
             {
-                if (!EnsureModDatabase())
-                {
-                    LogHelper.SendLog("Mod Database unavailable. Aborting backup.", LogLevel.Error);
-                    return;
-                }
-
                 string file = SettingsBackupCommon.GetBackupFile(
                     profile,
                     SettingsBackupCommon.RestoreTypes.Mod
@@ -315,7 +308,6 @@ namespace SimpleModCheckerPlus.Systems
                     .Where(e => e.Value.Backupable != false)
                     .ToList();
 
-                // Sections of the old backup, kept as raw JSON in case we can't rebuild them.
                 Dictionary<string, JToken> previousSections = new();
 
                 foreach (KeyValuePair<string, ModInfo> entry in entries)
@@ -337,15 +329,9 @@ namespace SimpleModCheckerPlus.Systems
                                 .GetProperty(info.ClassType.Name)
                                 ?.SetValue(settings, section);
                     }
-                    catch (NullReferenceException)
-                    {
-                        LogHelper.SendLog(
-                            $"NullReferenceException supressed, source {info.AssemblyName} => {info.FragmentSource}"
-                        );
-                    }
                     catch (Exception ex)
                     {
-                        LogHelper.SendLog(ex);
+                        LogHelper.SendLog(ex, LogLevel.Info);
                     }
                 }
 
@@ -369,28 +355,6 @@ namespace SimpleModCheckerPlus.Systems
             {
                 LogHelper.SendLog(ex);
             }
-        }
-
-        /// <summary>
-        /// The old backup section minus anything the mapping class no longer declares. Those
-        /// are curated: a property commented out of one is a property we stopped backing up on
-        /// purpose, and a stale copy would otherwise live in the file forever and get restored into
-        /// the mod.
-        /// </summary>
-        private static JObject OnlyDeclaredKeys(JObject section, Type classType)
-        {
-            HashSet<string> declared = new(classType.GetProperties().Select(p => p.Name));
-            JObject kept = new();
-
-            foreach (JProperty prop in section.Properties())
-            {
-                if (declared.Contains(prop.Name))
-                {
-                    kept.Add(prop.Name, prop.Value);
-                }
-            }
-
-            return kept;
         }
 
         public static object GetSettingsData(
@@ -598,7 +562,7 @@ namespace SimpleModCheckerPlus.Systems
                             $"Mod Settings Restoration Failed for {entry.Key} ({entry.Value.AssemblyName}, {entry.Value.Author}, {FixFragment(entry.Value.FragmentSource)}); {ex}"
                         );
 
-                        if (ex.GetBaseException().GetType() == typeof(NullReferenceException))
+                        if (ex is NullReferenceException)
                         {
                             LogHelper.CheckNull(json, "JSON", level: LogLevel.Info);
                             LogHelper.CheckNull(

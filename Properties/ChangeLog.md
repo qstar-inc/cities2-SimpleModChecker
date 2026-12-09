@@ -1,1 +1,1 @@
-- [FIX] Additional logging to catch what is causing NullReferneceException on mod settings restore.
+- [FIX] Removed support for **Change Company** setting restoring to prevent "Collection Enumeration" issue.
